@@ -1,0 +1,312 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070d12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jessica Music">
+  <title>Jessica Music — JessicaAI Store</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="chart.js" defer></script>
+  <script src="mobile-audio.js" defer></script>
+  <script src="spotube.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app queue-closed">
+    <!-- Top Chrome Bar (Sora Aurora Style) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-button sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="Thu gọn thanh bên" title="Ẩn / Hiện thanh bên" data-icon="sidebar"></button>
+        <div class="nav-history">
+          <button class="icon-button" type="button" id="btn-back" data-action="nav-back" aria-label="Quay lại" title="Quay lại" data-icon="chev-left" disabled></button>
+          <button class="icon-button" type="button" id="btn-forward" data-action="nav-forward" aria-label="Tiếp tới" title="Tiếp tới" data-icon="chev-right" disabled></button>
+        </div>
+        <strong id="breadcrumb" class="mobile-crumb">Home</strong>
+      </div>
+
+      <form class="top-search" id="quick-search" role="search">
+        <span data-icon="search"></span>
+        <input id="search-input" type="search" placeholder="Tìm bài hát, nghệ sĩ, album..." aria-label="Tìm bài hát, nghệ sĩ, album">
+        <kbd title="Nhấn Ctrl+K hoặc / để tìm kiếm">Ctrl K</kbd>
+      </form>
+
+      <div class="topbar-actions">
+        <button class="icon-button" type="button" data-view="downloads" aria-label="Đã tải & Offline" title="Downloads & Offline" data-icon="download"></button>
+        <button class="icon-button" type="button" data-action="open-mobile-app" aria-label="Mở trên iOS / Android & Tải PC" title="Mở trên điện thoại & Tải bản PC" data-icon="phone"></button>
+        <button class="theme-pill" type="button" data-action="cycle-theme" aria-label="Đổi màu giao diện" title="Đổi giao diện (Neon / Aurora / Spotube / Sakura)">
+          <span class="theme-icon" data-icon="palette"></span>
+          <span id="theme-label">Neon</span>
+        </button>
+        <button id="server-pill" class="server-pill" type="button" data-view="downloads" title="Spotube Instant Audio Engine">
+          <span class="server-dot" aria-hidden="true"></span>
+          <span id="engine-status-text">Instant Engine</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <button class="brand" data-view="home" aria-label="Jessica Music, trang chủ">
+        <img class="brand-avatar" src="assets/icon-192.png" alt="Jessica Music">
+        <span><strong>Jessica<em>Music</em></strong><small>JESSICAAI STORE</small></span>
+      </button>
+
+      <nav class="nav" aria-label="Điều hướng chính">
+        <button data-view="now"><span data-icon="play-circle"></span>Now Playing</button>
+        <button data-view="home"><span data-icon="home"></span>Home</button>
+        <button data-view="search"><span data-icon="search"></span>Search</button>
+      </nav>
+
+      <div class="nav-group-label">
+        <span>LIBRARY</span>
+        <button class="icon-button mini-plus" data-action="create" aria-label="Tạo playlist" title="Tạo playlist mới" data-icon="plus"></button>
+      </div>
+      <nav class="nav" aria-label="Thư viện">
+        <button data-view="chart"><span data-icon="chart"></span>Top 100 VN</button>
+        <button data-view="library"><span data-icon="playlist"></span>Playlists</button>
+        <button data-view="liked"><span data-icon="heart"></span>Liked Songs</button>
+        <button data-view="artists"><span data-icon="artist"></span>Artists</button>
+        <button data-view="recent"><span data-icon="clock"></span>Nghe gần đây</button>
+      </nav>
+
+      <div class="side-playlists" id="side-playlists"></div>
+
+      <div class="nav-group-label"><span>ON DEVICE</span></div>
+      <nav class="nav" aria-label="Trên thiết bị">
+        <button data-view="local-files"><span data-icon="note"></span>Local Tracks</button>
+        <button data-view="downloads"><span data-icon="download"></span>Downloads &amp; Offline</button>
+        <button data-view="stats"><span data-icon="stats"></span>Thống kê</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="sidebar-pill-link" href="https://jessicaai.store/" target="_blank" rel="noopener noreferrer">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>JessicaAI Store</span>
+          <span class="ext-ic" data-icon="external"></span>
+        </a>
+        <button class="sidebar-setting-btn" type="button" data-action="open-eq">
+          <span data-icon="sliders"></span>
+          <span>EQ &amp; Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Scrollable Aurora Stage -->
+    <main id="main">
+      <div id="content"></div>
+    </main>
+
+    <!-- Slide-over Queue Drawer -->
+    <aside class="now-panel" id="now-panel" aria-label="Hàng đợi phát">
+      <div class="panel-heading">
+        <h2>Hàng đợi tiếp theo</h2>
+        <button class="icon-button" data-action="queue" aria-label="Đóng hàng đợi" data-icon="close"></button>
+      </div>
+      <div id="now-track"></div>
+      <div class="queue-heading">
+        <h2>Tiếp theo</h2>
+        <span id="queue-count"></span>
+      </div>
+      <div id="queue-items"></div>
+    </aside>
+
+    <!-- Bottom Minimal Player Bar (Sora Style) -->
+    <footer class="player" aria-label="Trình phát nhạc">
+      <div id="player-track" class="player-track"></div>
+
+      <div class="player-center">
+        <div class="timeline">
+          <span id="elapsed">00:00</span>
+          <input id="seek" aria-label="Tiến độ phát" type="range" min="0" max="1000" value="0">
+          <span id="duration">00:00</span>
+        </div>
+        <div class="transport">
+          <button class="icon-button toggle" data-action="shuffle" aria-label="Phát ngẫu nhiên" title="Phát ngẫu nhiên" aria-pressed="false" data-icon="shuffle"></button>
+          <button class="icon-button" data-action="previous" aria-label="Bài trước" title="Bài trước (Shift + ←)" data-icon="previous"></button>
+          <button class="icon-button main-play" data-action="play" aria-label="Phát" title="Phát / Tạm dừng (Space)" data-icon="play"></button>
+          <button class="icon-button" data-action="next" aria-label="Bài tiếp" title="Bài tiếp (Shift + →)" data-icon="next"></button>
+          <button class="icon-button toggle" data-action="repeat" aria-label="Lặp bài" title="Lặp bài hiện tại" aria-pressed="false" data-icon="repeat"></button>
+        </div>
+      </div>
+
+      <div class="player-tools">
+        <button class="icon-button tool-timer" data-action="open-timer" aria-label="Hẹn giờ tắt nhạc" title="Hẹn giờ tắt nhạc" data-icon="moon"></button>
+        <span id="timer-badge" class="timer-badge" hidden></span>
+        <button class="icon-button" data-action="queue" aria-label="Hàng đợi" title="Hàng đợi phát" data-icon="queue"></button>
+        <button class="icon-button" data-action="download-mp3" aria-label="Tải MP3" title="Tải MP3 bài đang phát" data-icon="download"></button>
+        <button class="icon-button toggle" data-action="auto-next" aria-label="Tự chuyển bài" title="Tự động chuyển bài" aria-pressed="true" data-icon="infinity"></button>
+        <button class="icon-button tool-source" data-action="open-sources" aria-label="Nguồn phát Spotube" title="Nguồn phát Spotube & MV" data-icon="source"></button>
+        <button class="icon-button tool-eq" data-action="open-eq" aria-label="Bộ chỉnh âm EQ" title="EQ 5 dải & Tốc độ" data-icon="sliders"></button>
+        <div class="volume-control">
+          <button class="icon-button" data-action="mute" aria-label="Tắt tiếng" title="Tắt / Bật tiếng (M)" data-icon="volume"></button>
+          <input id="volume" aria-label="Âm lượng" type="range" min="0" max="100" value="72">
+        </div>
+      </div>
+    </footer>
+
+    <!-- Mobile Bottom Tab Bar (5 crisp tabs) -->
+    <nav class="mobile-nav" aria-label="Điều hướng di động">
+      <button data-view="home"><span data-icon="home"></span>Home</button>
+      <button data-view="now"><span data-icon="play-circle"></span>Playing</button>
+      <button data-view="chart"><span data-icon="chart"></span>Top 100</button>
+      <button data-view="artists"><span data-icon="artist"></span>Artists</button>
+      <button data-view="library"><span data-icon="library"></span>Library</button>
+    </nav>
+  </div>
+
+  <!-- Hidden background YouTube host -->
+  <div id="yt-engine-host" class="yt-engine-host" aria-hidden="true"></div>
+
+  <!-- Playlist Dialog -->
+  <dialog id="playlist-dialog">
+    <form id="playlist-form">
+      <div class="panel-heading">
+        <h2 id="dialog-title">Tạo playlist</h2>
+        <button class="icon-button" type="button" data-action="close-dialog" aria-label="Đóng" data-icon="close"></button>
+      </div>
+      <div id="dialog-body"></div>
+    </form>
+  </dialog>
+
+  <!-- Spotube Sources, MV & Local Media Dialog -->
+  <dialog id="chart-dialog" aria-labelledby="chart-dialog-title">
+    <div class="panel-heading chart-head">
+      <div class="chart-head-info">
+        <img id="chart-dialog-art" class="chart-dialog-art" src="" alt="" hidden>
+        <div class="chart-head-text">
+          <div class="chart-title-row">
+            <span id="chart-dialog-rank" class="chart-rank-pill" hidden></span>
+            <h2 id="chart-dialog-title"></h2>
+          </div>
+          <p id="chart-dialog-artist"></p>
+        </div>
+      </div>
+      <div class="chart-window-actions">
+        <button class="icon-button" type="button" data-action="previous" aria-label="Bài trước" data-icon="previous"></button>
+        <button class="icon-button" type="button" data-action="next" aria-label="Bài tiếp" data-icon="next"></button>
+        <button class="icon-button" type="button" data-action="chart-dock" aria-label="Thu nhỏ trình phát" data-icon="minimize" hidden></button>
+        <button class="icon-button" type="button" data-action="close-chart" aria-label="Đóng" data-icon="close"></button>
+      </div>
+    </div>
+    <div id="chart-player"></div>
+    <p id="chart-playback-status" role="status"></p>
+    <div class="chart-player-footer">
+      <button class="outline chart-auto" type="button" data-action="auto-next" aria-pressed="true">Tự chuyển bài</button>
+      <div class="chart-source-switch">
+        <button class="text-button" type="button" data-action="download-mp3">Tải MP3</button>
+        <button class="text-button" type="button" data-action="chart-video" hidden>Xem MV YouTube</button>
+        <button class="text-button" type="button" data-action="chart-audio-preview" hidden>Audio nhanh</button>
+        <button class="text-button" type="button" data-action="chart-preview" hidden>Apple Music</button>
+      </div>
+    </div>
+    <section class="spotube-sources-section" id="spotube-sources-section">
+      <div class="sources-head">
+        <h3>Nguồn phát Spotube thay thế</h3>
+        <button class="text-button" type="button" data-action="refresh-sources">Tìm lại nguồn</button>
+      </div>
+      <div id="spotube-matches" class="spotube-matches"></div>
+    </section>
+    <details id="chart-files">
+      <summary>Audio &amp; lời bài hát trên máy</summary>
+      <form id="media-form">
+        <p id="media-current"></p>
+        <label>Tệp audio <input type="file" name="audio" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus"></label>
+        <label>Tệp lời bài hát <input type="file" name="lyrics" accept=".lrc,.txt,text/plain"></label>
+        <p class="media-hint">Tệp được lưu cục bộ trên trình duyệt (IndexedDB). Hỗ trợ .lrc để đồng bộ karaoke.</p>
+        <p id="media-status" role="status"></p>
+        <div class="media-actions">
+          <button class="primary" type="submit">Lưu tệp vào bài</button>
+          <button class="outline" type="button" data-action="chart-local" hidden>Phát audio trên máy</button>
+          <button class="outline" type="button" data-action="chart-lyrics" hidden>Xem lời bài hát</button>
+          <button class="outline danger-btn" type="button" data-action="chart-clear-media" hidden>Xóa tệp đã lưu</button>
+        </div>
+      </form>
+    </details>
+  </dialog>
+
+  <!-- Equalizer & Playback Speed Dialog -->
+  <dialog id="eq-dialog" aria-labelledby="eq-dialog-title">
+    <div class="panel-heading">
+      <h2 id="eq-dialog-title">Bộ chỉnh âm EQ &amp; Hiệu ứng</h2>
+      <button class="icon-button" type="button" data-action="close-eq" aria-label="Đóng EQ" data-icon="close"></button>
+    </div>
+    <p class="dialog-sub">Áp dụng trực tiếp cho âm thanh Jessica Studio, tệp trên máy và luồng Spotube MP3.</p>
+    <div class="chip-bar eq-presets" id="eq-presets"></div>
+    <div class="eq-bands" id="eq-bands"></div>
+    <div class="speed-section">
+      <div class="speed-head">
+        <span>Tốc độ phát / Nightcore</span>
+        <strong id="speed-value">1.00×</strong>
+      </div>
+      <div class="chip-bar" id="speed-presets">
+        <button type="button" class="chip" data-action="set-speed" data-id="0.75">0.75× Slowed</button>
+        <button type="button" class="chip" data-action="set-speed" data-id="0.9">0.9× Chill</button>
+        <button type="button" class="chip active" data-action="set-speed" data-id="1">1.0× Chuẩn</button>
+        <button type="button" class="chip" data-action="set-speed" data-id="1.15">1.15× Sped Up</button>
+        <button type="button" class="chip" data-action="set-speed" data-id="1.25">1.25× Nightcore</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Sleep Timer Dialog -->
+  <dialog id="timer-dialog" aria-labelledby="timer-dialog-title">
+    <div class="panel-heading">
+      <h2 id="timer-dialog-title">Hẹn giờ tắt nhạc</h2>
+      <button class="icon-button" type="button" data-action="close-timer" aria-label="Đóng hẹn giờ" data-icon="close"></button>
+    </div>
+    <p id="timer-status" class="dialog-sub">Chọn thời gian để Jessica Music tự động tạm dừng phát nhạc.</p>
+    <div class="timer-grid">
+      <button type="button" class="outline" data-action="set-timer" data-id="track">Hết bài hiện tại</button>
+      <button type="button" class="outline" data-action="set-timer" data-id="5">5 phút</button>
+      <button type="button" class="outline" data-action="set-timer" data-id="15">15 phút</button>
+      <button type="button" class="outline" data-action="set-timer" data-id="30">30 phút</button>
+      <button type="button" class="outline" data-action="set-timer" data-id="45">45 phút</button>
+      <button type="button" class="outline" data-action="set-timer" data-id="60">60 phút</button>
+    </div>
+    <div class="dialog-footer-actions" style="margin-top:14px">
+      <button type="button" class="outline danger-btn" id="timer-cancel" data-action="set-timer" data-id="0" hidden>Hủy hẹn giờ</button>
+    </div>
+  </dialog>
+
+  <!-- Mobile Connect & PC Download Dialog -->
+  <dialog id="mobile-dialog" aria-labelledby="mobile-dialog-title">
+    <div class="panel-heading">
+      <h2 id="mobile-dialog-title">Tải App PC &amp; Kết nối iOS / Android</h2>
+      <button class="icon-button" type="button" data-action="close-mobile-app" aria-label="Đóng" data-icon="close"></button>
+    </div>
+    <p class="dialog-sub">Để nghe trên điện thoại, hãy giữ Jessica Music chạy trên máy tính và kết nối hai thiết bị cùng mạng Wi-Fi.</p>
+    <div id="mobile-install-slot"></div>
+    <div id="mobile-qr-box" class="mobile-qr-box"></div>
+    <div class="mobile-guides">
+      <div class="mobile-guide-card">
+        <strong>iPhone / iPad (App iOS .ipa)</strong>
+        <p>App native độc lập chạy 5G/Wi-Fi/Offline (không cần PC). Tải file <b>.ipa</b> và cài bằng <b>Sideloadly / AltStore / SideStore / ESign</b>.</p>
+        <a id="ios-profile-link" class="outline mobile-install-btn" download="JessicaMusic-iOS.ipa" hidden>Tải app iOS (.ipa)</a>
+      </div>
+      <div class="mobile-guide-card">
+        <strong>Android (App Android .apk)</strong>
+        <p>App native độc lập chạy 5G/Wi-Fi/Offline (không cần PC). Tải file <b>.apk</b> và bấm cài trực tiếp trên điện thoại.</p>
+        <a id="android-apk-link" class="outline mobile-install-btn" download="JessicaMusic-Android.apk" hidden>Tải app Android (.apk)</a>
+      </div>
+    </div>
+    <div id="windows-download" class="dialog-footer-actions" style="margin-top:14px" hidden>
+      <a class="primary mobile-install-btn" style="margin-top:0" href="JessicaMusic-PC.zip" download="JessicaMusic-PC.zip"><span data-icon="download"></span> Tải bộ cài cho Máy tính Windows (.zip)</a>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <audio id="audio" preload="metadata" playsinline webkit-playsinline></audio>
+</body>
+</html>

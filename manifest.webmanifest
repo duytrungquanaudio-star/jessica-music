@@ -1,0 +1,41 @@
+{
+  "name": "Jessica Music — JessicaAI Store",
+  "short_name": "Jessica Music",
+  "description": "Nghe nhạc trực tuyến chuẩn Spotube, Trang Nghệ sĩ, Karaoke lời đồng bộ & EQ 5 dải từ JessicaAI Store.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090910",
+  "theme_color": "#090910",
+  "lang": "vi",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Top 100 Việt Nam",
+      "short_name": "Top 100",
+      "url": "./?view=chart",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Nghệ sĩ Spotube",
+      "short_name": "Nghệ sĩ",
+      "url": "./?view=artists",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
