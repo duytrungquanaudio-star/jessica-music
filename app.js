@@ -1637,12 +1637,16 @@ function featuredPlaylistCard(item) {
 
 function artistCard(artist) {
   const following = followedArtists.has(artist.name);
-  const sub = artist.bestRank === 0 ? 'JessicaAI Studio' : artist.chartCount ? `Top #${artist.bestRank} · ${artist.chartCount} bài` : (artist.genre || 'Nghệ sĩ Spotube');
+  const sub = artist.bestRank === 0
+    ? 'JessicaAI Studio'
+    : artist.chartCount
+      ? (artist.bestRank <= 100 ? `Top #${artist.bestRank} · ${artist.chartCount} bài` : `Nổi bật · ${artist.chartCount} bài`)
+      : (artist.genre || 'Nghệ sĩ Spotube');
   return '<article class="artist-card">'
     + '<button type="button" class="artist-card-open" data-action="open-artist" data-id="' + escapeHTML(artist.name) + '"' + (artist.artistId ? attr('data-artist-id', artist.artistId) : '') + '>'
     + '<div class="artist-avatar-wrap">'
-    + '<img class="artist-avatar" src="' + escapeHTML(artist.avatar || 'assets/icon-192.png') + '" alt="" loading="lazy">'
-    + (artist.verified ? '<span class="artist-verified" title="Xác minh">' + svg('verified') + '</span>' : '')
+    + '<img class="artist-avatar" src="' + escapeHTML(artist.avatar || 'assets/icon-192.png') + '" alt="" decoding="async" referrerpolicy="no-referrer">'
+    + (artist.verified || artist.bestRank > 100 ? '<span class="artist-verified" title="Xác minh">' + svg('verified') + '</span>' : '')
     + '</div>'
     + '<strong>' + escapeHTML(artist.name) + '</strong>'
     + '<small>' + escapeHTML(sub) + '</small>'
