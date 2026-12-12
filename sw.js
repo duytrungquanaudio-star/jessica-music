@@ -1,10 +1,13 @@
-const CACHE_NAME = 'jessica-music-shell-v5';
+const CACHE_NAME = 'jessica-music-shell-v6';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './style.css',
   './chart.js',
+  './sora-catalog.js',
   './audio-manifest.js',
+  './themes-data.js',
+  './theme-studio.js',
   './mobile-audio.js',
   './spotube.js',
   './app.js',
@@ -14,6 +17,7 @@ const SHELL_ASSETS = [
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
   './assets/jessica.webp',
+  './assets/jessica-store-wallpaper.webp',
   './assets/jessica-miniapp.webp',
   './assets/covers.webp',
   './assets/neon-studio.webp'

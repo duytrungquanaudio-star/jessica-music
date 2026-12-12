@@ -15,14 +15,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="chart.js?v=5" defer></script>
-  <script src="audio-manifest.js?v=5" defer></script>
-  <script src="mobile-audio.js?v=5" defer></script>
-  <script src="spotube.js?v=5" defer></script>
-  <script src="app.js?v=5" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="chart.js?v=6" defer></script>
+  <script src="sora-catalog.js?v=6" defer></script>
+  <script src="audio-manifest.js?v=6" defer></script>
+  <script src="themes-data.js?v=6" defer></script>
+  <script src="theme-studio.js?v=6" defer></script>
+  <script src="mobile-audio.js?v=6" defer></script>
+  <script src="spotube.js?v=6" defer></script>
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
+  <div id="theme-wallpaper-layer" class="theme-wallpaper-layer" aria-hidden="true">
+    <div id="theme-wallpaper-img" class="theme-wallpaper-img"></div>
+    <div id="theme-wallpaper-scrim" class="theme-wallpaper-scrim"></div>
+  </div>
   <div class="ambient-glow" aria-hidden="true"></div>
 
   <div class="app queue-closed">
@@ -46,10 +53,13 @@
       <div class="topbar-actions">
         <button class="icon-button" type="button" data-view="downloads" aria-label="Đã tải & Offline" title="Downloads & Offline" data-icon="download"></button>
         <button class="icon-button" type="button" data-action="open-mobile-app" aria-label="Mở trên iOS / Android & Tải PC" title="Mở trên điện thoại & Tải bản PC" data-icon="phone"></button>
-        <button class="theme-pill" type="button" data-action="cycle-theme" aria-label="Đổi màu giao diện" title="Đổi giao diện (Neon / Aurora / Spotube / Sakura)">
-          <span class="theme-icon" data-icon="palette"></span>
-          <span id="theme-label">Neon</span>
-        </button>
+        <div class="theme-pill-wrap">
+          <button class="theme-pill" type="button" data-action="toggle-theme-popover" aria-label="Đổi giao diện &amp; Ảnh nền" title="Multi-Theme Studio (23 giao diện + 101 Anime)">
+            <span class="theme-icon" data-icon="palette"></span>
+            <span id="theme-label">Jessica Neon</span>
+          </button>
+          <div id="theme-popover" class="theme-popover" hidden></div>
+        </div>
         <button id="server-pill" class="server-pill" type="button" data-view="downloads" title="Spotube Instant Audio Engine">
           <span class="server-dot" aria-hidden="true"></span>
           <span id="engine-status-text">Instant Engine</span>
@@ -97,9 +107,9 @@
           <span>JessicaAI Store</span>
           <span class="ext-ic" data-icon="external"></span>
         </a>
-        <button class="sidebar-setting-btn" type="button" data-action="open-eq">
+        <button class="sidebar-setting-btn" type="button" data-view="settings">
           <span data-icon="sliders"></span>
-          <span>EQ &amp; Settings</span>
+          <span>Settings &amp; Themes</span>
         </button>
       </div>
     </aside>

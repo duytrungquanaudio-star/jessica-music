@@ -111,17 +111,27 @@ const storageKey = 'jessica-music-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
 
+const soraTracks = (window.SORA_CATALOG?.tracks || []).map((track, index) => ({
+  ...track,
+  key: track.id,
+  rank: 101 + index,
+  genre: track.section || 'Sora Mixes',
+  seconds: 0,
+  source: 'sora'
+}));
+
 const trackById = new Map(tracks.map(track => [track.id, track]));
 const trackRegistry = new Map();
 tracks.forEach(t => trackRegistry.set(t.id, t));
 chartTracks.forEach(t => trackRegistry.set(t.id, t));
+soraTracks.forEach(t => trackRegistry.set(t.id, t));
 if (saved.onlineCache && typeof saved.onlineCache === 'object') {
   Object.values(saved.onlineCache).forEach(t => {
     if (t && t.id && !trackRegistry.has(t.id)) trackRegistry.set(t.id, t);
   });
 }
 
-const directoryArtists = Spotube.buildDirectoryArtists(chartTracks, tracks);
+const directoryArtists = Spotube.buildDirectoryArtists([...chartTracks, ...soraTracks], tracks);
 const artistDirectoryByKey = new Map(directoryArtists.map(a => [a.key, a]));
 
 const localMedia = new Map();
@@ -529,12 +539,16 @@ const serverCheckPromise = detectSpotubeServer();
    ========================================================= */
 
 function applyTheme(themeId) {
+  if (window.JessicaThemeStudio) {
+    window.JessicaThemeStudio.applyTheme(themeId, true);
+    return;
+  }
   currentTheme = THEMES.some(t => t.id === themeId) ? themeId : 'neon';
   if (currentTheme === 'neon') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', currentTheme);
   const metaObj = THEMES.find(t => t.id === currentTheme);
   const label = $('#theme-label');
-  if (label) label.textContent = metaObj.label;
+  if (label && metaObj) label.textContent = metaObj.label;
 }
 
 function save() {
@@ -1774,7 +1788,8 @@ function renderContent() {
   const captions = {
     now: 'Now Playing', home: 'Khám phá', chart: 'Top 100 VN', artists: 'Nghệ sĩ',
     search: 'Tìm kiếm', library: 'Playlists', liked: 'Liked Songs',
-    recent: 'Nghe gần đây', 'local-files': 'Local Tracks', downloads: 'Downloads & Offline', stats: 'Thống kê'
+    recent: 'Nghe gần đây', 'local-files': 'Local Tracks', downloads: 'Downloads & Offline', stats: 'Thống kê',
+    settings: 'Settings & Multi-Theme Studio'
   };
   const title = view.startsWith('artist:') ? activeArtistState.name : (item?.title || captions[view] || 'Khám phá');
   $('#breadcrumb').textContent = title;
@@ -1792,25 +1807,51 @@ function renderContent() {
       + '<button type="button" class="chip" data-view="chart">🔥 Top 100 VN</button>'
       + '</div>';
 
+    const soraContext = soraTracks.map(t => t.id).join(',');
+    const soraShelf = soraTracks.length
+      ? '<section class="shelf-section">'
+        + '<div class="shelf-head"><h2>Sora Song Mixes</h2>'
+        + '<div class="shelf-controls"><span class="shelf-count">' + soraTracks.length + ' bài</span>'
+        + '<div class="shelf-arrows">'
+        + '<button type="button" class="shelf-arrow" data-action="shelf-scroll" data-id="sora|-1" aria-label="Cuộn trái">' + svg('chev-left') + '</button>'
+        + '<button type="button" class="shelf-arrow" data-action="shelf-scroll" data-id="sora|1" aria-label="Cuộn phải">' + svg('chev-right') + '</button>'
+        + '</div></div></div>'
+        + '<div class="shelf-row" id="shelf-sora">'
+        + soraTracks.map(t => {
+            const isCur = current && current.id === t.id;
+            return '<button type="button" class="mix-card' + (isCur ? ' current' : '') + '" data-action="track" data-id="' + escapeHTML(t.id) + '" data-context="' + escapeHTML(soraContext) + '">'
+              + '<div class="mix-art">'
+              + '<img src="' + escapeHTML(t.artwork) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+              + '<span class="mix-badge mp3">Sora</span>'
+              + '<span class="mix-play-fab">' + svg('play') + '</span>'
+              + '</div>'
+              + '<strong>' + escapeHTML(t.title) + '</strong>'
+              + '<small>' + escapeHTML(t.artist) + '</small>'
+              + '</button>';
+          }).join('')
+        + '</div></section>'
+      : '';
+
     markup = '<section class="hero">'
       + '<img class="hero-mascot" src="assets/jessica.webp" alt="Jessica tóc hồng và tai mèo">'
       + '<div class="hero-copy">'
       + '<span class="eyebrow">' + svg('crown') + ' JESSICAAI STORE · SPOTUBE EDITION</span>'
       + '<h1>Jessica <br><em>After Dark.</em></h1>'
-      + '<p>Nghe nhạc trực tuyến chuẩn Spotube, khám phá trang nghệ sĩ toàn cầu, Now Playing Karaoke lời đồng bộ và chỉnh EQ 5 dải.</p>'
+      + '<p>Nghe nhạc trực tuyến chuẩn Spotube không quảng cáo, khám phá toàn bộ nhạc &amp; nghệ sĩ Sora, Now Playing Karaoke lời đồng bộ và Multi-Theme Studio.</p>'
       + '<div class="hero-actions">'
       + '<button class="primary" data-action="collection" data-id="night">' + svg('play') + ' Nghe ngay</button>'
       + '<button class="outline" data-view="now">' + svg('play-circle') + ' Now Playing</button>'
-      + '<button class="outline" data-view="artists">' + svg('artist') + ' Nghệ sĩ</button>'
+      + '<button class="outline" data-view="settings">' + svg('palette') + ' Multi-Theme Studio</button>'
       + '</div></div>'
       + '<button class="companion" data-action="greet" aria-label="Chào mascot Jessica" title="Chào Jessica!" aria-describedby="companion-caption"><span class="companion-sprite" aria-hidden="true"></span></button>'
       + '<span id="companion-caption" class="companion-caption" role="status"></span>'
       + '</section>'
       + chips
+      + soraShelf
       + '<section class="section">' + sectionHead('Jessica tuyển chọn', 'Playlist theo tâm trạng được tuyển chọn riêng cho bạn.') + '<div class="cards">' + collections.map(collectionCard).join('') + '</div></section>'
-      + '<section class="section">' + sectionHead('Nghệ sĩ nổi bật', 'Mở trang nghệ sĩ để nghe full bài hát, album và theo dõi.', '<button class="text-button" data-view="artists">Xem tất cả nghệ sĩ →</button>') + '<div class="artists-grid">' + directoryArtists.slice(0, 6).map(artistCard).join('') + '</div></section>'
+      + '<section class="section">' + sectionHead('Nghệ sĩ nổi bật', 'Mở trang nghệ sĩ để nghe full bài hát, album và theo dõi (' + directoryArtists.length + ' nghệ sĩ).', '<button class="text-button" data-view="artists">Xem tất cả nghệ sĩ →</button>') + '<div class="artists-grid">' + directoryArtists.slice(0, 12).map(artistCard).join('') + '</div></section>'
       + '<section class="section">' + sectionHead('Giai điệu hôm nay', homeGenre === 'all' ? 'Các bản nhạc độc quyền từ Jessica Studio (hỗ trợ đầy đủ EQ 5 dải).' : 'Thể loại: ' + escapeHTML(homeGenre), '<button class="text-button" data-view="search">Tìm nhạc Spotube →</button>') + trackRows(filteredTracks, '') + '</section>'
-      + '<section class="section">' + sectionHead('Top 100 Việt Nam', 'Phát tức thì qua Instant Engine · ' + chartDate, '<button class="text-button" data-view="chart">Xem cả 100 bài →</button>') + chartRows(chartTracks.slice(0, 5)) + '</section>';
+      + '<section class="section">' + sectionHead('Top 100 Việt Nam', 'Phát file nhạc thuần không quảng cáo · ' + chartDate, '<button class="text-button" data-view="chart">Xem cả 100 bài →</button>') + chartRows(chartTracks.slice(0, 5)) + '</section>';
   } else if (view === 'chart') {
     const cachedCount = chartTracks.filter(t => isTrackReadyOffline(t.id)).length;
     const likedCount = chartTracks.filter(t => liked.has(t.id)).length;
@@ -1864,8 +1905,9 @@ function renderContent() {
     const raw = search.value.trim();
     const query = normalize(raw);
     const results = tracks.filter(t => normalize(t.title + ' ' + t.artist + ' ' + t.genre).includes(query));
+    const soraResults = soraTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const chartResults = chartTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
-    const localArtists = query ? directoryArtists.filter(a => normalize(a.name).includes(query)).slice(0, 4) : [];
+    const localArtists = query ? directoryArtists.filter(a => normalize(a.name).includes(query)).slice(0, 6) : [];
     const combinedArtists = [...localArtists];
     const seen = new Set(combinedArtists.map(a => a.key));
     onlineSearchState.artists.forEach(a => { if (!seen.has(a.key)) { seen.add(a.key); combinedArtists.push(a); } });
@@ -1873,10 +1915,11 @@ function renderContent() {
     markup = '<div class="view-head"><div><h1 class="view-title">Search</h1><p class="view-copy">' + (raw ? 'Kết quả cho “' + escapeHTML(raw) + '”' : 'Tìm bất kỳ bài hát, nghệ sĩ hay album nào trên thế giới.') + '</p></div></div>';
     if (onlineSearchState.loading) markup += '<div class="loading-banner"><span class="spinner"></span><span>Đang tìm trực tuyến qua Spotube…</span></div>';
     if (combinedArtists.length) markup += '<section class="section">' + sectionHead('Artists', '') + '<div class="artists-grid">' + combinedArtists.slice(0, 6).map(artistCard).join('') + '</div></section>';
+    if (soraResults.length) markup += '<section class="section">' + sectionHead('Sora Song Mixes', '') + trackRows(soraResults, '') + '</section>';
     if (onlineSearchState.tracks.length) markup += '<section class="section">' + sectionHead('Bài hát trực tuyến (Spotube)', '') + trackRows(onlineSearchState.tracks, '') + '</section>';
     if (chartResults.length) markup += '<section class="section">' + sectionHead('Top 100 Việt Nam', '') + chartRows(chartResults) + '</section>';
     if (results.length) markup += '<section class="section">' + sectionHead('Jessica Studio', '') + trackRows(results) + '</section>';
-    if (!onlineSearchState.loading && !results.length && !chartResults.length && !onlineSearchState.tracks.length && !combinedArtists.length) {
+    if (!onlineSearchState.loading && !results.length && !soraResults.length && !chartResults.length && !onlineSearchState.tracks.length && !combinedArtists.length) {
       markup += '<div class="empty">Không tìm thấy kết quả phù hợp.</div>';
     }
   } else if (view === 'library') {
@@ -1906,6 +1949,9 @@ function renderContent() {
     markup = '<div class="view-head"><div><h1 class="view-title">Local Tracks</h1><p class="view-copy">' + savedTracks.length + ' bài có tệp audio/LRC lưu trong trình duyệt</p></div>'
       + (getLocalAudioIds().length ? '<button class="primary" data-action="play-local-all">' + svg('play') + ' Phát tất cả</button>' : '')
       + '</div>' + trackRows(savedTracks, 'Mở nút Nguồn phát trên bất kỳ bài nào để tự tải tệp MP3/M4A và lời .lrc từ máy.');
+  } else if (view === 'settings') {
+    const cloudCount = Object.keys(CloudAudio?.files || {}).length + tracks.length;
+    markup = window.JessicaThemeStudio ? window.JessicaThemeStudio.renderSettingsView(cloudCount) : '<div class="empty">Multi-Theme Studio đang tải…</div>';
   } else if (view === 'stats') {
     const offlineCount = [...trackRegistry.values()].filter(t => isTrackReadyOffline(t.id)).length;
     markup = '<div class="view-head"><div><h1 class="view-title">Thống kê</h1><p class="view-copy">Tổng quan thư viện âm nhạc Jessica Music của bạn</p></div></div>'
@@ -1949,6 +1995,8 @@ function renderContent() {
     renderNowStageNextPill();
     loadLyricsForTrack(current.id);
     drawVisualizerFrame();
+  } else if (view === 'settings') {
+    window.JessicaThemeStudio?.mountSettingsView();
   } else if (view === 'chart') {
     renderChartListOnly();
     $('#chart-filter')?.addEventListener('input', e => { chartQuery = e.target.value; renderChartListOnly(); });
@@ -1991,7 +2039,7 @@ async function openArtistProfile(artistName, artistId = '') {
   if (!cleanName) return;
   const key = normalize(cleanName);
   const dirEntry = artistDirectoryByKey.get(key);
-  const localChartTracks = chartTracks.filter(t => normalize(t.artist).includes(key));
+  const localChartTracks = [...chartTracks, ...soraTracks].filter(t => normalize(t.artist).includes(key));
   const localStudioTracks = tracks.filter(t => normalize(t.artist).includes(key));
 
   activeArtistState = {
@@ -2558,7 +2606,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // Boot sequence
 document.querySelectorAll('[data-icon]').forEach(node => node.innerHTML = svg(node.dataset.icon));
 document.querySelectorAll('[data-action="auto-next"]').forEach(node => node.setAttribute('aria-pressed', String(autoAdvance)));
-applyTheme(currentTheme);
+if (window.JessicaThemeStudio) {
+  window.JessicaThemeStudio.init({ onOpenStudio: () => go('settings'), onToast: toast });
+} else {
+  applyTheme(currentTheme);
+}
 audio.volume = Number.isFinite(saved.volume) ? Math.min(1, Math.max(0, saved.volume)) : 0.72;
 setRange($('#volume'), audio.volume * 100);
 applyEQGains();
@@ -2572,5 +2624,5 @@ const initialArtist = params.get('artist');
 const initialView = params.get('view');
 if (initialArtist) openArtistProfile(initialArtist);
 else if (params.get('fs') === '1') go('now', false);
-else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
+else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
 restoreMedia();

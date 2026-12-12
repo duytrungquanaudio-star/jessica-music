@@ -24,8 +24,7 @@ const appleChart = {
       "artist": "GREY D",
       "url": "https://music.apple.com/vn/album/ho%C3%A1-ra/1887775049?i=1887775356",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5c/4d/32/5c4d322c-9209-9441-3438-183004e7de7d/ticket.eyredyia.jpg/100x100bb.jpg",
-      "videoId": "SIxXaXF09oI",
-      "youtubeEmbedUnavailable": true
+      "videoId": "fd-JK4lCdI8"
     },
     {
       "id": "6833517717",
@@ -33,7 +32,7 @@ const appleChart = {
       "artist": "Sơn Tùng M-TP",
       "url": "https://music.apple.com/vn/album/supercar/6833517709?i=6833517717",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/31/d1/5f/31d15f32-5413-648e-4e1a-ec212daf3552/823375591719_Cover.jpg/100x100bb.jpg",
-      "videoId": "KIvToUOc2Tc"
+      "videoId": "IZ8V3SriwCo"
     },
     {
       "id": "6808519787",
@@ -65,7 +64,7 @@ const appleChart = {
       "artist": "HIEUTHUHAI",
       "url": "https://music.apple.com/vn/album/ng%C6%B0%E1%BB%9Di-im-l%E1%BA%B7ng-g%E1%BA%B7p-ng%C6%B0%E1%BB%9Di-hay-n%C3%B3i/1881601466?i=1881601467",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e8/73/35/e873359c-90b4-bb7b-e475-47d536710227/823375036883_Cover.jpg/100x100bb.jpg",
-      "videoId": "8sVtL0o-v7U"
+      "videoId": "umMQf9spwMw"
     },
     {
       "id": "6777959486",
@@ -73,7 +72,7 @@ const appleChart = {
       "artist": "Dangrangto & DONAL",
       "url": "https://music.apple.com/vn/album/x%C6%B0%C6%A1ng-r%E1%BB%93ng-intro/6777959302?i=6777959486",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/91/8b/54/918b54d7-f411-78d5-f179-9d534351946c/cover.jpg/100x100bb.jpg",
-      "videoId": "4jjOH2FR6-E"
+      "videoId": "ZvL6W1knrSQ"
     },
     {
       "id": "6813383835",
@@ -97,7 +96,7 @@ const appleChart = {
       "artist": "HIEUTHUHAI",
       "url": "https://music.apple.com/vn/album/kh%C3%B4ng-th%E1%BB%83-say/1728885950?i=1728886495",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/9a/80/e5/9a80e53a-197d-6d4d-2799-ac0a68427d12/602458735987_Cover.jpg/100x100bb.jpg",
-      "videoId": "i0nd3NPJ4MI"
+      "videoId": "d6pgocXnK8U"
     },
     {
       "id": "6827469565",
@@ -105,7 +104,7 @@ const appleChart = {
       "artist": "Trúc Nhân & MIN",
       "url": "https://music.apple.com/vn/album/chuy%E1%BB%87n-t%C3%ACnh-t%E1%BB%A9-c%E1%BB%A9-t%E1%BB%AB-t%E1%BB%AB-t%C3%ADnh/6827469068?i=6827469565",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4b/82/30/4b82303f-4c45-c9d2-6c33-24d44b22f016/26UM1IM39251.rgb.jpg/100x100bb.jpg",
-      "videoId": "hdG28jrzjmU"
+      "videoId": "FCvLCGkkhnk"
     },
     {
       "id": "6779205675",
@@ -121,7 +120,7 @@ const appleChart = {
       "artist": "SOOBIN",
       "url": "https://music.apple.com/vn/album/dancing-in-the-dark/1849870786?i=1849870794",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/0b/db/67/0bdb67ba-4e23-30d2-4b9c-87f1ded1b5e8/5026854189833.jpg/100x100bb.jpg",
-      "videoId": "OZmK0YuSmXU"
+      "videoId": "ys-1LqlUNCk"
     },
     {
       "id": "1542969776",
@@ -129,7 +128,7 @@ const appleChart = {
       "artist": "SOOBIN",
       "url": "https://music.apple.com/vn/album/th%C3%A1ng-n%C4%83m/1542969771?i=1542969776",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/98/00/fd/9800fd4f-3538-1a5c-1f9d-198181abc22b/190295064648.jpg/100x100bb.jpg",
-      "videoId": "sG9JhIRuTkA"
+      "videoId": "FJ8T7tJ9hRE"
     },
     {
       "id": "1868862384",
@@ -137,7 +136,7 @@ const appleChart = {
       "artist": "BTS",
       "url": "https://music.apple.com/vn/album/swim/1868862375?i=1868862384",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/83/cb/bc/83cbbc49-cfad-aeaf-3292-0dd428290d81/198704942365_Cover.jpg/100x100bb.jpg",
-      "videoId": "b4iVv91Z6lY"
+      "videoId": "G-z30uk_Xn4"
     },
     {
       "id": "1220551588",
@@ -153,7 +152,7 @@ const appleChart = {
       "artist": "TINH HÀ \"SAY HI\"",
       "url": "https://music.apple.com/vn/album/secret-feat-quang-h%C3%B9ng-masterd-codynamvo-congb-wren-evans/6799026706?i=6799026819",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/65/19/7d/65197d90-ae92-0bee-f532-db49eb7fc4fe/196874684894.jpg/100x100bb.jpg",
-      "videoId": "lKCvMkURfIE"
+      "videoId": "tP5sWLmk2Iw"
     },
     {
       "id": "1697147752",
@@ -161,7 +160,7 @@ const appleChart = {
       "artist": "Jung Kook & Latto",
       "url": "https://music.apple.com/vn/album/seven/1697147751?i=1697147752",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/a5/a6/56/a5a6561a-f570-2fb1-5a3a-95b150c18f18/196922550928_Cover.jpg/100x100bb.jpg",
-      "videoId": "QU9c0053UAU"
+      "videoId": "Vs64cZbeY88"
     },
     {
       "id": "6829122414",
@@ -177,7 +176,7 @@ const appleChart = {
       "artist": "SOOBIN",
       "url": "https://music.apple.com/vn/album/gi%C3%A1-nh%C6%B0/1739098983?i=1739098987",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/97/d2/5c/97d25cf4-0513-fa4a-809c-6c85502d4fda/085365595453.jpg/100x100bb.jpg",
-      "videoId": "SeWt7IpZ0CA"
+      "videoId": "TC4ZCJsyoiM"
     },
     {
       "id": "1860817327",
@@ -217,7 +216,7 @@ const appleChart = {
       "artist": "GREY D & tlinh",
       "url": "https://music.apple.com/vn/album/vaicaunoicokhiennguoithaydoi/1629617766?i=1629617902",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/33/9d/e8/339de857-5263-da66-4718-f4c199f00df0/22UMGIM65920.rgb.jpg/100x100bb.jpg",
-      "videoId": "2iidlwQ-NfU"
+      "videoId": "3lAkjAUBTK4"
     },
     {
       "id": "1654143334",
@@ -225,7 +224,7 @@ const appleChart = {
       "artist": "GREY D",
       "url": "https://music.apple.com/vn/album/d%E1%BB%B1-b%C3%A1o-th%E1%BB%9Di-ti%E1%BA%BFt-h%C3%B4m-nay-m%C6%B0a/1654142744?i=1654143334",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/b9/cc/ae/b9ccae0b-aa3d-88fc-b928-50c7c3672697/22UM1IM32723.rgb.jpg/100x100bb.jpg",
-      "videoId": "heMYSOZoT3c"
+      "videoId": "i7ZyZHIY2Jw"
     },
     {
       "id": "6826244119",
@@ -249,7 +248,7 @@ const appleChart = {
       "artist": "GREY D & Chillies",
       "url": "https://music.apple.com/vn/album/%C4%91%C6%B0a-em-v%E1%BB%81-nh%C3%A0a/1683259261?i=1683259577",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f7/37/ac/f737ac47-47f3-0cf9-954b-7e16fd31625c/23UMGIM43923.rgb.jpg/100x100bb.jpg",
-      "videoId": "wvcSGGdnnII"
+      "videoId": "31jOt5smhJQ"
     },
     {
       "id": "1887775358",
@@ -313,7 +312,7 @@ const appleChart = {
       "artist": "Don Toliver",
       "url": "https://music.apple.com/vn/album/vogue-feat-tame-impala-fka-twigs/6842594048?i=6842594052",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a3/87/aa/a387aaf2-367f-5445-1196-5ae316b7eba4/075679547279.jpg/100x100bb.jpg",
-      "videoId": "1QVc2oudTYU"
+      "videoId": "btxXtQPiYJk"
     },
     {
       "id": "6804593654",
@@ -345,7 +344,7 @@ const appleChart = {
       "artist": "Phùng Khánh Linh & Thành Luke",
       "url": "https://music.apple.com/vn/album/em-%C4%91au/1786054073?i=1786054078",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/47/e5/7a/47e57aac-5a00-66dd-ed6d-fa2230e14aa0/cover.jpg/100x100bb.jpg",
-      "videoId": "4mtpDkVUE8w"
+      "videoId": "gRgWMjbAR_0"
     },
     {
       "id": "1749963740",
@@ -377,7 +376,7 @@ const appleChart = {
       "artist": "Da LAB",
       "url": "https://music.apple.com/vn/album/thanh-xu%C3%A2n/1433864460?i=1433864464",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/52/31/79/523179c8-a766-58f8-3fbc-895cf8866e87/886447277195.jpg/100x100bb.jpg",
-      "videoId": "GgQFO8dL5XQ"
+      "videoId": "9_wGK7f91Ho"
     },
     {
       "id": "6823937607",
@@ -385,7 +384,7 @@ const appleChart = {
       "artist": "Bảo Anh",
       "url": "https://music.apple.com/vn/album/th%E1%BA%BF-n%C3%A0o-l%C3%A0-%C4%91%C3%BAng-ch%E1%BB%8B-ch%E1%BB%8B-em-em-3-original-soundtrack/6823937605?i=6823937607",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/25/b4/94/25b494ea-786c-f9b8-efdb-0013bb7f3a95/711641004929.jpg/100x100bb.jpg",
-      "videoId": "kMlcXrUET8I"
+      "videoId": "Rk4pDYwUmwg"
     },
     {
       "id": "1893717433",
@@ -425,7 +424,7 @@ const appleChart = {
       "artist": "ADÉLA",
       "url": "https://music.apple.com/vn/album/nicole-kidman/6792883860?i=6792884088",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5d/77/7b/5d777b87-e796-0b3e-cef6-d37d993dd8fe/26UMGIM82371.rgb.jpg/100x100bb.jpg",
-      "videoId": "3sB4Iv_tM7U"
+      "videoId": "1Dq2uzBvBBM"
     },
     {
       "id": "1869566931",
@@ -433,7 +432,7 @@ const appleChart = {
       "artist": "Dangrangto",
       "url": "https://music.apple.com/vn/album/th%C3%AA-gio-i-cu-a-anh/1869566919?i=1869566931",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1e/64/e8/1e64e845-0abc-292d-f4ab-aa4de10b005a/cover.jpg/100x100bb.jpg",
-      "videoId": "E27ET_lINRo"
+      "videoId": "gYGBno9ruaM"
     },
     {
       "id": "6842489709",
@@ -441,7 +440,7 @@ const appleChart = {
       "artist": "tlinh",
       "url": "https://music.apple.com/vn/album/cho-ph%C3%A9p-yeu-feat-2pillz/6842489460?i=6842489709",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/49/e0/e4/49e0e473-6ce1-60aa-aab0-f85decb3bc1c/823375639794_Cover.jpg/100x100bb.jpg",
-      "videoId": "hbg2cqO2XR4"
+      "videoId": "UrPRe_PT1uA"
     },
     {
       "id": "1643120472",
@@ -481,7 +480,7 @@ const appleChart = {
       "artist": "RPT MCK",
       "url": "https://music.apple.com/vn/album/t%E1%BA%A1i-v%C3%AC-sao/1645983990?i=1645983998",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/19/95/01/1995018a-ab33-e99c-e92e-e30b4ebb8392/197186990369.jpg/100x100bb.jpg",
-      "videoId": "U0Vr1zotKIo"
+      "videoId": "IE02GRUWnOw"
     },
     {
       "id": "1525248728",
@@ -489,7 +488,7 @@ const appleChart = {
       "artist": "Rhymastic",
       "url": "https://music.apple.com/vn/album/y%C3%AAu-5/1525248364?i=1525248728",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/bc/28/55/bc28556d-7b90-4626-e672-7d80f7f99ed7/190295176259.jpg/100x100bb.jpg",
-      "videoId": "fRAr0pj0gGE"
+      "videoId": "d0723IyDEgo"
     },
     {
       "id": "6767727613",
@@ -537,7 +536,7 @@ const appleChart = {
       "artist": "Hoàng Dũng",
       "url": "https://music.apple.com/vn/album/n%C3%A0ng-th%C6%A1/1633677956?i=1633678083",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/c9/64/54/c964545a-6f25-53e1-5ea9-8aef0749704c/190296180927.jpg/100x100bb.jpg",
-      "videoId": "Zzn9-ATB9aU"
+      "videoId": "ghgePhzbky0"
     },
     {
       "id": "6819184255",
@@ -577,7 +576,7 @@ const appleChart = {
       "artist": "Justin Bieber",
       "url": "https://music.apple.com/vn/album/beauty-and-a-beat-feat-nicki-minaj/1440650852?i=1440650961",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/73/08/1a/73081a96-0f7c-b5f8-2757-5c17fb714323/12UMGIM31899.rgb.jpg/100x100bb.jpg",
-      "videoId": "Ys7-6_t7OEQ"
+      "videoId": "Lf9OgcXV5cE"
     },
     {
       "id": "1693891139",
@@ -585,7 +584,7 @@ const appleChart = {
       "artist": "The Weeknd, JENNIE & Lily Rose Depp",
       "url": "https://music.apple.com/vn/album/one-of-the-girls/1693891133?i=1693891139",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/db/28/e7/db28e7c3-f53a-76c8-eaa4-d92a22e4f160/23UMGIM72115.rgb.jpg/100x100bb.jpg",
-      "videoId": "Mx92lTYxrJQ"
+      "videoId": "f1r0XZLNlGQ"
     },
     {
       "id": "6782955957",
@@ -625,7 +624,7 @@ const appleChart = {
       "artist": "CORTIS",
       "url": "https://music.apple.com/vn/album/redred/1887671065?i=1887671067",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/9b/5f/47/9b5f4711-dc78-2dea-6721-d06709ea5121/198704992810_Cover.jpg/100x100bb.jpg",
-      "videoId": "U6BDbXIah-Y"
+      "videoId": "tSSI7ntBKIs"
     },
     {
       "id": "1766284984",
@@ -665,7 +664,7 @@ const appleChart = {
       "artist": "Anh Trai Vượt Ngàn Chông Gai, THỎ (Da LAB), Hoàng Tôn, OSAD, Hồ Đông Quan & Hà An Huy",
       "url": "https://music.apple.com/vn/album/n%E1%BB%A3-em-c%E1%BA%A3-b%E1%BA%A7u-tr%E1%BB%9Di/6792704242?i=6792704250",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/85/86/6d/85866ddb-2cad-f778-4d6f-8aa951a9d915/196874623329.jpg/100x100bb.jpg",
-      "videoId": "tyM46ksZTI4"
+      "videoId": "ofTeEDEhDPI"
     },
     {
       "id": "1781865789",
@@ -721,7 +720,7 @@ const appleChart = {
       "artist": "The Weeknd",
       "url": "https://music.apple.com/vn/album/starboy-feat-daft-punk/1440871397?i=1440871420",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e2/61/f8/e261f8c1-73db-9a7a-c89e-1068f19970e0/16UMGIM67863.rgb.jpg/100x100bb.jpg",
-      "videoId": "34Na4j8AVgA"
+      "videoId": "Rif-RTvmmss"
     },
     {
       "id": "1762656732",
@@ -745,7 +744,7 @@ const appleChart = {
       "artist": "CODE KUNST & Jung Kook",
       "url": "https://music.apple.com/vn/album/love-is-blind/6841269747?i=6841269754",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5b/7d/f8/5b7df8d8-091e-748c-f992-5994f9650738/FrontCoverImage_1.jpg/100x100bb.jpg",
-      "videoId": "Nis6om5qAas"
+      "videoId": "12s3TIigzeI"
     },
     {
       "id": "6794247884",
@@ -753,7 +752,7 @@ const appleChart = {
       "artist": "TINH HÀ \"SAY HI\"",
       "url": "https://music.apple.com/vn/album/mvp-m%C6%B0a-v%E1%BB%99i-ph%C3%B3ng-feat-wren-evans-ali-ho%C3%A0ng-d%C6%B0%C6%A1ng-codynamvo/6794247637?i=6794247884",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/69/91/3b/69913bad-0279-0eec-99c4-b9eb2717329a/196874630549.jpg/100x100bb.jpg",
-      "videoId": "9Ydft3BqWXs"
+      "videoId": "uPRzzhP03ms"
     },
     {
       "id": "1768757141",
@@ -777,7 +776,7 @@ const appleChart = {
       "artist": "Anh Trai Vượt Ngàn Chông Gai, Hoàng Dũng, OSAD, Hà An Huy, Đông Hùng, Hoàng Rob & Thuận Nguyễn",
       "url": "https://music.apple.com/vn/album/c%E1%BA%A3m-%C6%A1n-t%C3%ACnh-y%C3%AAu-t%C3%B4i/6814403394?i=6814403600",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3f/c5/b2/3fc5b239-5b5e-dbf1-f878-d9ea7bc957b0/196874806715.jpg/100x100bb.jpg",
-      "videoId": "7rWEqGTE4YY"
+      "videoId": "UOv1WM5WWaI"
     },
     {
       "id": "1795934869",
@@ -801,7 +800,7 @@ const appleChart = {
       "artist": "Hoàng Dũng, Rhymastic & LELAREC",
       "url": "https://music.apple.com/vn/album/gi%E1%BB%AF-anh-cho-ng%C3%A0y-h%C3%B4m-qua/1823719724?i=1823720265",
       "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1e/78/0d/1e780d6a-074f-81c1-f071-fe372b3528a2/cover.jpg/100x100bb.jpg",
-      "videoId": "IADhKnmQMtk"
+      "videoId": "snKUXy54Bs0"
     }
   ]
 };
