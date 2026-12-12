@@ -1083,8 +1083,10 @@ function drawVisualizerFrame() {
       }
     }
   }
-  if (playing) visualizerRAF = requestAnimationFrame(drawVisualizerFrame);
-  else { cancelAnimationFrame(visualizerRAF); visualizerRAF = null; }
+  if (playing) {
+    highlightLyrics();
+    visualizerRAF = requestAnimationFrame(drawVisualizerFrame);
+  } else { cancelAnimationFrame(visualizerRAF); visualizerRAF = null; }
 }
 
 /* =========================================================
@@ -1151,6 +1153,44 @@ function updateSleepTimerUI() {
    Synced / Plain Lyrics Engine (LRCLIB + Local LRC)
    ========================================================= */
 
+const LYRIC_OFFSETS_KEY = 'jessica_lyric_offsets_v1';
+let lyricOffsets = {};
+try { lyricOffsets = JSON.parse(localStorage.getItem(LYRIC_OFFSETS_KEY) || '{}') || {}; } catch { lyricOffsets = {}; }
+let lyricsFetchedDuration = 0;
+
+function getLyricOffset(id = current?.id) {
+  return Number(lyricOffsets[id]) || 0;
+}
+
+function updateLyricOffsetUI() {
+  const lbl = $('#lyric-offset-val');
+  if (!lbl) return;
+  const v = getLyricOffset(current?.id);
+  lbl.textContent = (v > 0 ? '+' : '') + v.toFixed(1) + 's';
+  lbl.classList.toggle('active', Math.abs(v) > 0.01);
+}
+
+function adjustLyricOffset(delta) {
+  if (!current?.id) return;
+  const next = Math.round(((Number(lyricOffsets[current.id]) || 0) + delta) * 10) / 10;
+  if (Math.abs(next) < 0.05) delete lyricOffsets[current.id];
+  else lyricOffsets[current.id] = Math.max(-60, Math.min(60, next));
+  try { localStorage.setItem(LYRIC_OFFSETS_KEY, JSON.stringify(lyricOffsets)); } catch {}
+  updateLyricOffsetUI();
+  lyricIndex = -1;
+  highlightLyrics();
+}
+
+function resetLyricOffset() {
+  if (!current?.id) return;
+  delete lyricOffsets[current.id];
+  try { localStorage.setItem(LYRIC_OFFSETS_KEY, JSON.stringify(lyricOffsets)); } catch {}
+  updateLyricOffsetUI();
+  lyricIndex = -1;
+  highlightLyrics();
+  toast('Đã đặt lại đồng bộ lời về 0.0s');
+}
+
 function readLyricLines(lyrics) {
   const source = String(lyrics || '').replace(/^\uFEFF/, '');
   const offset = Number(source.match(/^\[offset:([+-]?\d+)\]/im)?.[1] || 0) / 1000;
@@ -1173,7 +1213,7 @@ function highlightLyrics() {
   if (view !== 'now' || lyricMode !== 'synced' || lyricsTrackId !== current.id || lyricLines[0]?.at == null) return;
   const box = $('#stage-lyrics-scroll');
   if (!box) return;
-  const playbackTime = getCurrentTime();
+  const playbackTime = getCurrentTime() + getLyricOffset(current.id) + 0.12;
   const active = lyricLines.findLastIndex(line => line.at <= playbackTime);
   if (active === lyricIndex) return;
   box.children[lyricIndex]?.classList.remove('active');
@@ -1182,15 +1222,14 @@ function highlightLyrics() {
   if (!line) return;
   line.classList.add('active');
 
+  if (performance.now() < lyricFollowAfter) return;
   const lineRect = line.getBoundingClientRect();
   if (matchMedia('(max-width: 720px)').matches) {
-    if (performance.now() < lyricFollowAfter) return;
     const visibleTop = $('.topbar').getBoundingClientRect().bottom;
     const visibleBottom = $('.player').getBoundingClientRect().top;
     const center = (visibleTop + visibleBottom) / 2;
     if (box.getBoundingClientRect().top > center || visibleBottom <= visibleTop) return;
 
-    // Keep the active line in view after the listener has scrolled down to the lyrics.
     const lineCenter = (lineRect.top + lineRect.bottom) / 2;
     if (lineCenter < visibleTop || lineCenter > visibleBottom - 28) {
       const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
@@ -1199,7 +1238,9 @@ function highlightLyrics() {
     return;
   }
 
-  box.scrollTop += lineRect.top - box.getBoundingClientRect().top - (box.clientHeight - line.offsetHeight) / 2;
+  const targetScroll = box.scrollTop + (lineRect.top - box.getBoundingClientRect().top) - (box.clientHeight - line.offsetHeight) / 2;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  box.scrollTo({ top: Math.max(0, targetScroll), behavior });
 }
 
 function deferLyricFollow() {
@@ -1248,7 +1289,7 @@ function renderStageLyrics() {
     if (!line.text) el.hidden = true;
     if (el.tagName === 'BUTTON') {
       el.type = 'button';
-      el.addEventListener('click', () => seekToTime(line.at));
+      el.addEventListener('click', () => seekToTime(Math.max(0, line.at - getLyricOffset(current.id))));
     }
     return el;
   }));
@@ -1283,16 +1324,19 @@ async function loadLyricsForTrack(id) {
   const box = $('#stage-lyrics-scroll');
   if (box) box.innerHTML = '<div class="loading-banner"><span class="spinner"></span><span>Đang tải lời bài hát đồng bộ (LRCLIB)…</span></div>';
 
-  const fetched = await Spotube.fetchSyncedLyrics(track.title, track.artist);
+  const targetDur = Math.round((Number.isFinite(audio.duration) && audio.duration > 20 ? audio.duration : (track.seconds || 0)));
+  lyricsFetchedDuration = targetDur;
+  const fetched = await Spotube.fetchSyncedLyrics(track.title, track.artist, targetDur);
   if (lyricsTrackId !== id) return;
   if (fetched?.lyrics) {
     lyricSourceLabel = fetched.synced ? 'LRCLIB Synced' : 'LRCLIB Plain';
     lyricLines = readLyricLines(fetched.lyrics);
-    lyricPlainText = lyricLines.map(l => l.text).filter(Boolean).join('\n');
+    lyricPlainText = fetched.plainLyrics || lyricLines.map(l => l.text).filter(Boolean).join('\n');
   } else {
     lyricSourceLabel = '';
     lyricLines = [];
   }
+  updateLyricOffsetUI();
   renderStageLyrics();
 }
 
@@ -1641,6 +1685,11 @@ function renderNowStage() {
     + '<div class="lyrics-segmented" role="tablist">'
     + '<button type="button" class="' + (lyricMode === 'synced' ? 'active' : '') + '" data-action="lyric-mode" data-id="synced">Synced</button>'
     + '<button type="button" class="' + (lyricMode === 'plain' ? 'active' : '') + '" data-action="lyric-mode" data-id="plain">Plain</button>'
+    + '</div>'
+    + '<div class="lyrics-sync-offset" title="Chỉnh độ trễ lời bài hát">'
+    + '<button type="button" data-action="lyric-offset" data-id="-0.5" aria-label="Lùi lời 0.5 giây">−0.5s</button>'
+    + '<button type="button" id="lyric-offset-val" data-action="lyric-offset-reset" class="' + (Math.abs(getLyricOffset(current.id)) > 0.01 ? 'active' : '') + '">' + (getLyricOffset(current.id) > 0 ? '+' : '') + getLyricOffset(current.id).toFixed(1) + 's</button>'
+    + '<button type="button" data-action="lyric-offset" data-id="0.5" aria-label="Đẩy lời sớm 0.5 giây">+0.5s</button>'
     + '</div>'
     + '<button type="button" class="icon-button" data-action="open-sources" title="Gắn tệp lời .lrc" data-icon="files">' + svg('files') + '</button>'
     + '</div>'
@@ -2247,6 +2296,8 @@ const actions = {
     document.querySelectorAll('[data-action="lyric-mode"]').forEach(b => b.classList.toggle('active', b.dataset.id === mode));
     renderStageLyrics();
   },
+  'lyric-offset': delta => adjustLyricOffset(Number(delta) || 0),
+  'lyric-offset-reset': () => resetLyricOffset(),
   play: togglePlayPause,
   previous: () => move(-1),
   next: () => move(1),
@@ -2492,6 +2543,12 @@ audio.addEventListener('error', () => {
 ['playing', 'canplay', 'error', 'abort'].forEach(e => audio.addEventListener(e, () => document.body.classList.remove('is-loading')));
 audio.addEventListener('waiting', () => { if (!audio.paused) document.body.classList.add('is-loading'); });
 ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(e => audio.addEventListener(e, syncTime));
+audio.addEventListener('loadedmetadata', () => {
+  const realDur = Math.round(audio.duration || 0);
+  if (view === 'now' && realDur > 20 && lyricsTrackId === current.id && (!lyricsFetchedDuration || Math.abs(realDur - lyricsFetchedDuration) > 10)) {
+    loadLyricsForTrack(current.id);
+  }
+});
 
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstallPrompt = event; });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {

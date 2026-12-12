@@ -292,29 +292,117 @@
     }
   }
 
-  async function fetchSyncedLyrics(title, artist) {
+  function tokenizeLyricText(value) {
+    return normalizeText(value)
+      .replace(/\bm[\-\s]?tp\b/g, 'mtp')
+      .match(/[a-z0-9]+|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+/g) || [];
+  }
+
+  function scoreLyricCandidate(item, cleanT, primaryA, rawArtist, targetDuration) {
+    if (!item || (!item.syncedLyrics && !item.plainLyrics)) return -100;
+    const qTitleToks = new Set(tokenizeLyricText(cleanT));
+    const cTitleToks = new Set(tokenizeLyricText(item.trackName || ''));
+    const qArtToks = new Set(tokenizeLyricText(primaryA));
+    const allArtToks = new Set(tokenizeLyricText(rawArtist));
+    const cArtToks = new Set(tokenizeLyricText(item.artistName || ''));
+    if (!qTitleToks.size || !cTitleToks.size) return -100;
+
+    let titleHits = 0;
+    for (const t of cTitleToks) if (qTitleToks.has(t)) titleHits++;
+    const cTitleCov = titleHits / cTitleToks.size;
+    if (cTitleCov < 0.5) return -50;
+
+    let qExplainedHits = 0;
+    for (const t of qTitleToks) if (cTitleToks.has(t) || cArtToks.has(t)) qExplainedHits++;
+    const qExplained = qExplainedHits / qTitleToks.size;
+
+    let score = cTitleCov * 38 + qExplained * 32;
+    if (normalizeText(item.trackName) === normalizeText(cleanT)) score += 14;
+
+    // Strict artist verification (prevents matching completely different singers)
+    if (qArtToks.size) {
+      let artHits = 0;
+      for (const t of qArtToks) if (cArtToks.has(t)) artHits++;
+      let anyArtHits = 0;
+      for (const t of allArtToks) if (cArtToks.has(t)) anyArtHits++;
+      const artRatio = artHits / qArtToks.size;
+      if (artRatio >= 0.5 || anyArtHits >= 1) score += artRatio >= 0.5 ? 36 : 18;
+      else return -50;
+    }
+
+    // Duration verification (ensures studio lyrics match the playing audio length)
+    const cDur = Number(item.duration) || 0;
+    if (targetDuration > 20 && cDur > 20) {
+      const diff = Math.abs(targetDuration - cDur);
+      if (diff <= 3) score += 22;
+      else if (diff <= 8) score += 14;
+      else if (diff <= 18) score += 4;
+      else if (diff <= 35) score -= 18;
+      else score -= 45;
+    }
+
+    const syncedLines = (item.syncedLyrics || '').split('\n').filter(l => /\[\d+:\d{2}/.test(l)).length;
+    if (syncedLines >= 6) score += 14;
+    else if (syncedLines > 0) score += 4;
+    return score;
+  }
+
+  async function fetchSyncedLyrics(title, artist, targetDuration = 0) {
     const cleanT = cleanTitle(title);
     const primaryA = primaryArtist(artist);
-    const key = normalizeText(cleanT + '|' + primaryA);
-    if (!key) return null;
+    const durBucket = targetDuration > 20 ? Math.round(targetDuration / 5) * 5 : 0;
+    const key = normalizeText(cleanT + '|' + primaryA) + '|' + durBucket;
+    if (!cleanT) return null;
     if (lyricsCache.has(key)) return lyricsCache.get(key);
 
-    const pickBest = list => {
-      if (!Array.isArray(list) || !list.length) return null;
-      const synced = list.find(item => item.syncedLyrics && item.syncedLyrics.trim());
-      if (synced) return { lyrics: synced.syncedLyrics, synced: true, source: 'LRCLIB' };
-      const plain = list.find(item => item.plainLyrics && item.plainLyrics.trim());
-      if (plain) return { lyrics: plain.plainLyrics, synced: false, source: 'LRCLIB' };
-      return null;
+    const pool = [];
+    const seenIds = new Set();
+    const collect = list => {
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        const uid = item?.id || (item?.trackName + '|' + item?.artistName + '|' + item?.duration);
+        if (!item || seenIds.has(uid)) continue;
+        seenIds.add(uid);
+        pool.push(item);
+      }
     };
 
     try {
-      const url1 = `${LRCLIB_API}/search?track_name=${encodeURIComponent(cleanT)}&artist_name=${encodeURIComponent(primaryA)}`;
-      let best = pickBest(await fetchJson(url1, 7000));
-      if (!best) {
-        const url2 = `${LRCLIB_API}/search?q=${encodeURIComponent(cleanT + ' ' + primaryA)}`;
-        best = pickBest(await fetchJson(url2, 7000));
+      const queries = [
+        `${LRCLIB_API}/search?track_name=${encodeURIComponent(cleanT)}&artist_name=${encodeURIComponent(primaryA)}`,
+        `${LRCLIB_API}/search?q=${encodeURIComponent(cleanT + ' ' + primaryA)}`
+      ];
+      const results = await Promise.all(queries.map(u => fetchJson(u, 7000).catch(() => [])));
+      results.forEach(collect);
+
+      // Unaccented fallback if Vietnamese diacritics missed
+      if (!pool.length) {
+        const unacc = normalizeText(cleanT);
+        if (unacc && unacc !== cleanT.toLowerCase()) {
+          collect(await fetchJson(`${LRCLIB_API}/search?q=${encodeURIComponent(unacc + ' ' + normalizeText(primaryA))}`, 7000).catch(() => []));
+        }
       }
+
+      let bestItem = null;
+      let bestScore = 52; // Minimum acceptance threshold
+      for (const item of pool) {
+        const s = scoreLyricCandidate(item, cleanT, primaryA, artist, targetDuration);
+        if (s > bestScore) {
+          bestScore = s;
+          bestItem = item;
+        }
+      }
+
+      const best = bestItem
+        ? {
+            lyrics: (bestItem.syncedLyrics && bestItem.syncedLyrics.trim()) ? bestItem.syncedLyrics : bestItem.plainLyrics,
+            plainLyrics: bestItem.plainLyrics || '',
+            synced: Boolean(bestItem.syncedLyrics && bestItem.syncedLyrics.trim()),
+            duration: Number(bestItem.duration) || 0,
+            source: 'LRCLIB'
+          }
+        : null;
+
       lyricsCache.set(key, best);
       return best;
     } catch {

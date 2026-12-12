@@ -905,6 +905,34 @@ body.is-playing .now-stage-art-frame .cover {
   color: #fff;
 }
 
+.lyrics-sync-offset {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+}
+
+.lyrics-sync-offset button {
+  padding: 4px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.lyrics-sync-offset button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lyrics-sync-offset button.active {
+  color: var(--accent-soft);
+}
+
 .stage-lyrics-scroll {
   flex: 1;
   min-height: 0;
