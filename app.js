@@ -231,6 +231,27 @@ let lyricIndex = -1;
 let lyricFollowAfter = 0;
 let lyricSourceLabel = '';
 let deferredInstallPrompt = null;
+let pwaInstallTracked = false;
+
+function trackMusicPing(payload) {
+  if (!location.hostname || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
+  try {
+    const body = JSON.stringify({
+      referrer: document.referrer || '',
+      ...payload
+    });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('https://jessicaai.store/api/music-ping', new Blob([body], { type: 'application/json' }));
+    } else {
+      fetch('https://jessicaai.store/api/music-ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true
+      }).catch(() => {});
+    }
+  } catch {}
+}
 
 // Spotube MP3 Server + Dual Engine
 let activeEngine = 'audio';
@@ -527,6 +548,7 @@ async function startBatchCache(trackList, label = 'danh sách') {
   batchCache = { active: true, cancelled: false, total: targets.length, done: 0, failed: 0, currentTitle: targets[0].title };
   renderBatchCacheBanner();
   toast(`Bắt đầu tải ${targets.length} bài trong ${label} về máy…`);
+  trackMusicPing({ event_type: 'music_download', target: 'track_offline', item: `${label} (${targets.length} bài)` });
 
   let cursor = 0;
   const worker = async () => {
@@ -2502,6 +2524,7 @@ const actions = {
         if (res?.ok) {
           serverCachedMp3.add(sanitizeTrackId(t.id));
           renderContent();
+          trackMusicPing({ event_type: 'music_download', target: 'track_offline', item: t.title });
           toast('✓ Đã lưu “' + t.title + '” Offline trên máy!');
         } else {
           toast('Không thể tải bài này lúc này.');
@@ -2512,11 +2535,13 @@ const actions = {
       return;
     }
     if (trackById.has(t.id)) {
+      trackMusicPing({ event_type: 'music_download', target: 'track_mp3', item: t.title });
       const a = document.createElement('a'); a.href = 'assets/audio/' + t.id + '.mp3'; a.download = t.title + '.mp3'; a.click();
       return;
     }
     if (spotubeServerBase) {
       toast('Đang xuất file MP3 128kbps cho “' + t.title + '”…');
+      trackMusicPing({ event_type: 'music_download', target: 'track_mp3', item: t.title });
       const a = document.createElement('a'); a.href = buildServerDownloadUrl(t); a.download = t.title + '.mp3'; a.click();
       return;
     }
@@ -2524,6 +2549,7 @@ const actions = {
     if (cloudUrl) {
       const ext = cloudUrl.endsWith('.mp3') ? '.mp3' : '.m4a';
       toast('Đang tải file nhạc “' + t.title + '”' + ext + '…');
+      trackMusicPing({ event_type: 'music_download', target: 'track_mp3', item: t.title });
       const a = document.createElement('a'); a.href = cloudUrl; a.download = t.title + ext; a.click();
       return;
     }
@@ -2556,8 +2582,16 @@ const actions = {
   'close-mobile-app': () => mobileDialog.close(),
   'install-pwa': async () => {
     if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
+    const promptEv = deferredInstallPrompt;
     deferredInstallPrompt = null;
+    try {
+      await promptEv.prompt();
+      const choice = await promptEv.userChoice;
+      if (choice?.outcome === 'accepted' && !pwaInstallTracked) {
+        pwaInstallTracked = true;
+        trackMusicPing({ event_type: 'music_download', target: 'pwa_install', item: 'JessicaMusic PWA' });
+      }
+    } catch {}
     openMobileAppDialog();
   },
   'copy-lan-url': url => { if (url) navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép: ' + url)).catch(() => toast(url)); },
@@ -2668,6 +2702,12 @@ audio.addEventListener('loadedmetadata', () => {
 });
 
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstallPrompt = event; });
+window.addEventListener('appinstalled', () => {
+  if (!pwaInstallTracked) {
+    pwaInstallTracked = true;
+    trackMusicPing({ event_type: 'music_download', target: 'pwa_install', item: 'JessicaMusic PWA' });
+  }
+});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
@@ -2696,16 +2736,12 @@ else if (params.get('fs') === '1') go('now', false);
 else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings', 'sora-mixes', 'discover-new'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
 restoreMedia();
 
-if (location.hostname && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
-  try {
-    const pingBody = JSON.stringify({
-      src: params.get('src') || 'direct',
-      view: initialView || (initialArtist ? 'artist' : 'home')
-    });
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon('https://jessicaai.store/api/music-ping', new Blob([pingBody], { type: 'application/json' }));
-    } else {
-      fetch('https://jessicaai.store/api/music-ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pingBody, keepalive: true }).catch(() => {});
-    }
-  } catch {}
-}
+$('#android-apk-link')?.addEventListener('click', () => trackMusicPing({ event_type: 'music_download', target: 'android_apk', item: 'JessicaMusic-Android.apk' }));
+$('#ios-profile-link')?.addEventListener('click', () => trackMusicPing({ event_type: 'music_download', target: 'ios_ipa', item: 'JessicaMusic-iOS.ipa' }));
+$('#windows-download a')?.addEventListener('click', () => trackMusicPing({ event_type: 'music_download', target: 'windows_pc', item: 'JessicaMusic-PC.zip' }));
+
+trackMusicPing({
+  event_type: 'music_visit',
+  src: params.get('src') || 'direct_app',
+  page: initialView || (initialArtist ? 'artist' : 'home')
+});
