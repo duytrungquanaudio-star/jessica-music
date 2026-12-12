@@ -1789,7 +1789,7 @@ function renderContent() {
     now: 'Now Playing', home: 'Khám phá', chart: 'Top 100 VN', artists: 'Nghệ sĩ',
     search: 'Tìm kiếm', library: 'Playlists', liked: 'Liked Songs',
     recent: 'Nghe gần đây', 'local-files': 'Local Tracks', downloads: 'Downloads & Offline', stats: 'Thống kê',
-    settings: 'Settings & Multi-Theme Studio'
+    settings: 'Settings & Multi-Theme Studio', 'sora-mixes': 'Sora Song Mixes'
   };
   const title = view.startsWith('artist:') ? activeArtistState.name : (item?.title || captions[view] || 'Khám phá');
   $('#breadcrumb').textContent = title;
@@ -1807,29 +1807,8 @@ function renderContent() {
       + '<button type="button" class="chip" data-view="chart">🔥 Top 100 VN</button>'
       + '</div>';
 
-    const soraContext = soraTracks.map(t => t.id).join(',');
-    const soraShelf = soraTracks.length
-      ? '<section class="shelf-section">'
-        + '<div class="shelf-head"><h2>Sora Song Mixes</h2>'
-        + '<div class="shelf-controls"><span class="shelf-count">' + soraTracks.length + ' bài</span>'
-        + '<div class="shelf-arrows">'
-        + '<button type="button" class="shelf-arrow" data-action="shelf-scroll" data-id="sora|-1" aria-label="Cuộn trái">' + svg('chev-left') + '</button>'
-        + '<button type="button" class="shelf-arrow" data-action="shelf-scroll" data-id="sora|1" aria-label="Cuộn phải">' + svg('chev-right') + '</button>'
-        + '</div></div></div>'
-        + '<div class="shelf-row" id="shelf-sora">'
-        + soraTracks.map(t => {
-            const isCur = current && current.id === t.id;
-            return '<button type="button" class="mix-card' + (isCur ? ' current' : '') + '" data-action="track" data-id="' + escapeHTML(t.id) + '" data-context="' + escapeHTML(soraContext) + '">'
-              + '<div class="mix-art">'
-              + '<img src="' + escapeHTML(t.artwork) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-              + '<span class="mix-badge mp3">Sora</span>'
-              + '<span class="mix-play-fab">' + svg('play') + '</span>'
-              + '</div>'
-              + '<strong>' + escapeHTML(t.title) + '</strong>'
-              + '<small>' + escapeHTML(t.artist) + '</small>'
-              + '</button>';
-          }).join('')
-        + '</div></section>'
+    const soraSection = soraTracks.length
+      ? '<section class="section">' + sectionHead('Sora Song Mixes', 'Toàn bộ ' + soraTracks.length + ' bài nhạc từ Sora · phát trực tiếp không quảng cáo.', '<button class="text-button" data-view="sora-mixes">Xem cả ' + soraTracks.length + ' bài →</button>') + trackRows(soraTracks.slice(0, 6), '') + '</section>'
       : '';
 
     markup = '<section class="hero">'
@@ -1847,10 +1826,10 @@ function renderContent() {
       + '<span id="companion-caption" class="companion-caption" role="status"></span>'
       + '</section>'
       + chips
-      + soraShelf
       + '<section class="section">' + sectionHead('Jessica tuyển chọn', 'Playlist theo tâm trạng được tuyển chọn riêng cho bạn.') + '<div class="cards">' + collections.map(collectionCard).join('') + '</div></section>'
       + '<section class="section">' + sectionHead('Nghệ sĩ nổi bật', 'Mở trang nghệ sĩ để nghe full bài hát, album và theo dõi (' + directoryArtists.length + ' nghệ sĩ).', '<button class="text-button" data-view="artists">Xem tất cả nghệ sĩ →</button>') + '<div class="artists-grid">' + directoryArtists.slice(0, 12).map(artistCard).join('') + '</div></section>'
       + '<section class="section">' + sectionHead('Giai điệu hôm nay', homeGenre === 'all' ? 'Các bản nhạc độc quyền từ Jessica Studio (hỗ trợ đầy đủ EQ 5 dải).' : 'Thể loại: ' + escapeHTML(homeGenre), '<button class="text-button" data-view="search">Tìm nhạc Spotube →</button>') + trackRows(filteredTracks, '') + '</section>'
+      + soraSection
       + '<section class="section">' + sectionHead('Top 100 Việt Nam', 'Phát file nhạc thuần không quảng cáo · ' + chartDate, '<button class="text-button" data-view="chart">Xem cả 100 bài →</button>') + chartRows(chartTracks.slice(0, 5)) + '</section>';
   } else if (view === 'chart') {
     const cachedCount = chartTracks.filter(t => isTrackReadyOffline(t.id)).length;
@@ -1949,6 +1928,11 @@ function renderContent() {
     markup = '<div class="view-head"><div><h1 class="view-title">Local Tracks</h1><p class="view-copy">' + savedTracks.length + ' bài có tệp audio/LRC lưu trong trình duyệt</p></div>'
       + (getLocalAudioIds().length ? '<button class="primary" data-action="play-local-all">' + svg('play') + ' Phát tất cả</button>' : '')
       + '</div>' + trackRows(savedTracks, 'Mở nút Nguồn phát trên bất kỳ bài nào để tự tải tệp MP3/M4A và lời .lrc từ máy.');
+  } else if (view === 'sora-mixes') {
+    markup = '<div class="view-head">'
+      + '<div><h1 class="view-title">Sora Song Mixes</h1><p class="view-copy">' + soraTracks.length + ' bài hát đồng bộ từ Sora · Phát file nhạc thuần không quảng cáo</p></div>'
+      + '<div class="view-actions"><button class="primary" data-action="play-sora-all">' + svg('play') + ' Phát tất cả</button></div>'
+      + '</div>' + trackRows(soraTracks, 'Chưa có bài hát Sora.');
   } else if (view === 'settings') {
     const cloudCount = Object.keys(CloudAudio?.files || {}).length + tracks.length;
     markup = window.JessicaThemeStudio ? window.JessicaThemeStudio.renderSettingsView(cloudCount) : '<div class="empty">Multi-Theme Studio đang tải…</div>';
@@ -1995,6 +1979,11 @@ function renderContent() {
     renderNowStageNextPill();
     loadLyricsForTrack(current.id);
     drawVisualizerFrame();
+  } else if (view === 'sora-mixes') {
+    markup = '<div class="view-head">'
+      + '<div><h1 class="view-title">Sora Song Mixes</h1><p class="view-copy">' + soraTracks.length + ' bài hát đồng bộ từ Sora · Phát file nhạc thuần không quảng cáo</p></div>'
+      + '<div class="view-actions"><button class="primary" data-action="play-sora-all">' + svg('play') + ' Phát tất cả</button></div>'
+      + '</div>' + trackRows(soraTracks, 'Chưa có bài hát Sora.');
   } else if (view === 'settings') {
     window.JessicaThemeStudio?.mountSettingsView();
   } else if (view === 'chart') {
@@ -2382,6 +2371,7 @@ const actions = {
   'open-artist': (name, node) => { if (chartDialog.open) chartDialog.close(); openArtistProfile(name, node.dataset.artistId || ''); },
   'follow-artist': toggleFollowArtist,
   'play-local-all': () => { const ids = getLocalAudioIds(); if (ids.length) start(ids); },
+  'play-sora-all': () => { const ids = soraTracks.map(t => t.id); if (ids.length) start(ids); },
   'chart-filter': f => { chartFilter = f; renderContent(); },
   'chart-start': () => start(chartTracks.map(t => t.id)),
   'cache-chart-all': () => startBatchCache(chartTracks, 'Top 100 Việt Nam'),
