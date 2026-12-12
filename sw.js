@@ -1,9 +1,10 @@
-const CACHE_NAME = 'jessica-music-shell-v3';
+const CACHE_NAME = 'jessica-music-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './style.css',
   './chart.js',
+  './audio-manifest.js',
   './mobile-audio.js',
   './spotube.js',
   './app.js',

@@ -255,6 +255,12 @@ const collection = id => collections.find(item => item.id === id) || playlists.f
 
 const MobileAudio = window.JessicaMobileAudio || null;
 const isNativeMobileApp = Boolean(MobileAudio?.isNative?.());
+const CloudAudio = window.JESSICA_CLOUD_AUDIO || null;
+
+function getCloudAudioUrl(id) {
+  const file = CloudAudio?.files?.[id];
+  return file ? CloudAudio.baseUrl + encodeURIComponent(file) : '';
+}
 
 function isTrackReadyOffline(id) {
   return trackById.has(id)
@@ -378,7 +384,10 @@ function updateEngineStatusPill() {
     return;
   }
   if (!spotubeServerBase) {
-    if (location.protocol === 'https:') {
+    if (location.protocol === 'https:' && CloudAudio) {
+      pill.classList.remove('offline');
+      txt.textContent = 'Direct Audio · No Ads';
+    } else if (location.protocol === 'https:') {
       pill.classList.remove('offline');
       txt.textContent = 'Cloud Audio';
     } else {
@@ -865,6 +874,15 @@ async function loadTrack(id, autoplay = true, preferredSource = null) {
     }
   }
 
+  // Direct Ad-Free Cloud Audio File (M4A/MP3 on CDN — zero YouTube IFrame, zero ads!)
+  if (!isNativeMobileApp && !spotubeServerBase && preferredSource !== 'youtube-mv') {
+    const cloudUrl = getCloudAudioUrl(track.id);
+    if (cloudUrl) {
+      playNativeAudio(cloudUrl, 'mp3', true);
+      return;
+    }
+  }
+
   if (preferredSource === 'youtube-mv') {
     let vid = track.videoId && !unavailableVideos.has(track.videoId) ? track.videoId : '';
     if (!vid) {
@@ -874,21 +892,6 @@ async function loadTrack(id, autoplay = true, preferredSource = null) {
     }
     if (vid) {
       if (!chartDialog.open) openSourcesDialog(track.id);
-      playYouTubeVideo(vid, track, seq);
-      return;
-    }
-  }
-
-  // Public Web / Cloud Mode: auto-play full-length via background YouTube IFrame when available
-  if (!isNativeMobileApp && !spotubeServerBase) {
-    let vid = track.videoId && !track.youtubeEmbedUnavailable && !unavailableVideos.has(track.videoId) ? track.videoId : '';
-    if (!vid && !track.youtubeEmbedUnavailable) {
-      const matches = await Spotube.findYouTubeMatches(track.title, track.artist);
-      if (seq !== loadSequence) return;
-      vid = matches[0]?.videoId || '';
-      if (vid) registerTrack({...track, videoId: vid});
-    }
-    if (vid && !unavailableVideos.has(vid)) {
       playYouTubeVideo(vid, track, seq);
       return;
     }
@@ -2344,9 +2347,19 @@ const actions = {
       const a = document.createElement('a'); a.href = 'assets/audio/' + t.id + '.mp3'; a.download = t.title + '.mp3'; a.click();
       return;
     }
-    if (!spotubeServerBase) { toast('Mở JessicaMusic.exe hoặc App điện thoại để tải nhạc.'); return; }
-    toast('Đang xuất file MP3 128kbps cho “' + t.title + '”…');
-    const a = document.createElement('a'); a.href = buildServerDownloadUrl(t); a.download = t.title + '.mp3'; a.click();
+    if (spotubeServerBase) {
+      toast('Đang xuất file MP3 128kbps cho “' + t.title + '”…');
+      const a = document.createElement('a'); a.href = buildServerDownloadUrl(t); a.download = t.title + '.mp3'; a.click();
+      return;
+    }
+    const cloudUrl = getCloudAudioUrl(t.id);
+    if (cloudUrl) {
+      const ext = cloudUrl.endsWith('.mp3') ? '.mp3' : '.m4a';
+      toast('Đang tải file nhạc “' + t.title + '”' + ext + '…');
+      const a = document.createElement('a'); a.href = cloudUrl; a.download = t.title + ext; a.click();
+      return;
+    }
+    toast('Tải bản PC (JessicaMusic.exe) để tải MP3 mọi bài hát bất kỳ.');
   },
   'auto-next': () => {
     autoAdvance = !autoAdvance;
