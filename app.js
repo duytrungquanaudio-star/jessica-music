@@ -1092,10 +1092,16 @@ function renderEQDialog() {
   $('#speed-presets').querySelectorAll('.chip').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.id) === playbackRate));
 }
 
-function drawVisualizerFrame() {
+let cachedVizColors = null;
+let cachedVizColorsAt = 0;
+let lastVizDraw = 0;
+const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+function drawVisualizerFrame(now = performance.now()) {
   const canvas = $('#stage-visualizer');
   const playing = isPlaying();
-  if (canvas) {
+  if (canvas && view === 'now' && (!isCoarsePointer || now - lastVizDraw >= 32)) {
+    lastVizDraw = now;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const w = canvas.width, h = canvas.height;
@@ -1106,12 +1112,19 @@ function drawVisualizerFrame() {
         analyser.getByteFrequencyData(freqData);
         for (let i = 0; i < freqData.length; i++) { if (freqData[i] > 2) { hasLive = true; break; } }
       }
-      const st = getComputedStyle(document.documentElement);
+      if (!cachedVizColors || now - cachedVizColorsAt > 1000) {
+        const st = getComputedStyle(document.documentElement);
+        cachedVizColors = [
+          st.getPropertyValue('--accent').trim() || '#38e8ff',
+          st.getPropertyValue('--accent-2').trim() || '#9b76ff'
+        ];
+        cachedVizColorsAt = now;
+      }
       const grad = ctx.createLinearGradient(0, 0, w, 0);
-      grad.addColorStop(0, st.getPropertyValue('--accent').trim() || '#38e8ff');
-      grad.addColorStop(1, st.getPropertyValue('--accent-2').trim() || '#9b76ff');
+      grad.addColorStop(0, cachedVizColors[0]);
+      grad.addColorStop(1, cachedVizColors[1]);
       ctx.fillStyle = grad;
-      const t = performance.now() / 220;
+      const t = now / 220;
       for (let i = 0; i < bars; i++) {
         let norm;
         if (playing && hasLive) {
@@ -1298,8 +1311,9 @@ function deferLyricFollow() {
   if (view === 'now') lyricFollowAfter = performance.now() + 5000;
 }
 
-$('#content').addEventListener('touchmove', deferLyricFollow, {passive: true});
-$('#content').addEventListener('wheel', deferLyricFollow, {passive: true});
+window.addEventListener('touchstart', deferLyricFollow, {passive: true});
+window.addEventListener('touchmove', deferLyricFollow, {passive: true});
+window.addEventListener('wheel', deferLyricFollow, {passive: true});
 
 function renderStageLyrics() {
   const box = $('#stage-lyrics-scroll');
@@ -2681,3 +2695,17 @@ if (initialArtist) openArtistProfile(initialArtist);
 else if (params.get('fs') === '1') go('now', false);
 else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings', 'sora-mixes', 'discover-new'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
 restoreMedia();
+
+if (location.hostname && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
+  try {
+    const pingBody = JSON.stringify({
+      src: params.get('src') || 'direct',
+      view: initialView || (initialArtist ? 'artist' : 'home')
+    });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('https://jessicaai.store/api/music-ping', new Blob([pingBody], { type: 'application/json' }));
+    } else {
+      fetch('https://jessicaai.store/api/music-ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pingBody, keepalive: true }).catch(() => {});
+    }
+  } catch {}
+}
