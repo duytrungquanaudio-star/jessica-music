@@ -120,19 +120,56 @@ const soraTracks = (window.SORA_CATALOG?.tracks || []).map((track, index) => ({
   source: 'sora'
 }));
 
+const discoverTracks = (window.DISCOVER_CATALOG?.tracks || []).map((track, index) => ({
+  ...track,
+  key: track.id,
+  rank: 201 + index,
+  genre: track.genre || 'Khám phá mới',
+  source: 'discover'
+}));
+
 const trackById = new Map(tracks.map(track => [track.id, track]));
 const trackRegistry = new Map();
 tracks.forEach(t => trackRegistry.set(t.id, t));
 chartTracks.forEach(t => trackRegistry.set(t.id, t));
 soraTracks.forEach(t => trackRegistry.set(t.id, t));
+discoverTracks.forEach(t => trackRegistry.set(t.id, t));
 if (saved.onlineCache && typeof saved.onlineCache === 'object') {
   Object.values(saved.onlineCache).forEach(t => {
     if (t && t.id && !trackRegistry.has(t.id)) trackRegistry.set(t.id, t);
   });
 }
 
-const directoryArtists = Spotube.buildDirectoryArtists([...chartTracks, ...soraTracks], tracks);
+const directoryArtists = Spotube.buildDirectoryArtists([...chartTracks, ...soraTracks, ...discoverTracks], tracks);
 const artistDirectoryByKey = new Map(directoryArtists.map(a => [a.key, a]));
+
+let discoverOffset = 0;
+function getHomeFeaturedArtists(limit = 16) {
+  const starOrder = [
+    'jessica studio', 'son tung m-tp', 'den', 'vu.', 'hoa minzy', 'ha anh tuan', 'my tam', 'phan manh quynh',
+    'grey d', 'hieuthuhai', 'soobin', 'rpt mck', 'quoc thien', 'quan a.p', 'chillies', 'rose',
+    'bui anh tuan', 'duc phuc', 'erik', 'van mai huong', 'bich phuong', 'amee', 'tang duy tan',
+    'quang hung masterd', 'dangrangto', 'truc nhan', 'osad', 'taylor swift', 'billie eilish', 'charlie puth'
+  ];
+  const picked = [];
+  const used = new Set();
+  for (const k of starOrder) {
+    const found = artistDirectoryByKey.get(k);
+    if (found && !used.has(found.key)) {
+      used.add(found.key);
+      picked.push(found);
+      if (picked.length >= limit) return picked;
+    }
+  }
+  for (const a of directoryArtists) {
+    if (!used.has(a.key)) {
+      used.add(a.key);
+      picked.push(a);
+      if (picked.length >= limit) break;
+    }
+  }
+  return picked;
+}
 
 const localMedia = new Map();
 const mediaDatabase = new Promise((resolve, reject) => {
@@ -1789,7 +1826,7 @@ function renderContent() {
     now: 'Now Playing', home: 'Khám phá', chart: 'Top 100 VN', artists: 'Nghệ sĩ',
     search: 'Tìm kiếm', library: 'Playlists', liked: 'Liked Songs',
     recent: 'Nghe gần đây', 'local-files': 'Local Tracks', downloads: 'Downloads & Offline', stats: 'Thống kê',
-    settings: 'Settings & Multi-Theme Studio', 'sora-mixes': 'Sora Song Mixes'
+    settings: 'Settings & Multi-Theme Studio', 'sora-mixes': 'Sora Song Mixes', 'discover-new': 'Khám phá bài hát mới'
   };
   const title = view.startsWith('artist:') ? activeArtistState.name : (item?.title || captions[view] || 'Khám phá');
   $('#breadcrumb').textContent = title;
@@ -1807,6 +1844,15 @@ function renderContent() {
       + '<button type="button" class="chip" data-view="chart">🔥 Top 100 VN</button>'
       + '</div>';
 
+    const discoverSlice = [];
+    if (discoverTracks.length) {
+      for (let i = 0; i < Math.min(8, discoverTracks.length); i++) {
+        discoverSlice.push(discoverTracks[(discoverOffset + i) % discoverTracks.length]);
+      }
+    }
+    const discoverSection = discoverSlice.length
+      ? '<section class="section">' + sectionHead('Khám phá bài hát mới', 'Tuyển chọn hit V-Pop, Ballad, Indie & Quốc tế (' + discoverTracks.length + ' bài phát thẳng 0 quảng cáo).', '<div style="display:flex;gap:12px;align-items:center"><button class="text-button" data-action="shuffle-discover">Đổi gợi ý ↻</button><button class="text-button" data-view="discover-new">Xem tất cả →</button></div>') + trackRows(discoverSlice, '') + '</section>'
+      : '';
     const soraSection = soraTracks.length
       ? '<section class="section">' + sectionHead('Sora Song Mixes', 'Toàn bộ ' + soraTracks.length + ' bài nhạc từ Sora · phát trực tiếp không quảng cáo.', '<button class="text-button" data-view="sora-mixes">Xem cả ' + soraTracks.length + ' bài →</button>') + trackRows(soraTracks.slice(0, 6), '') + '</section>'
       : '';
@@ -1827,7 +1873,8 @@ function renderContent() {
       + '</section>'
       + chips
       + '<section class="section">' + sectionHead('Jessica tuyển chọn', 'Playlist theo tâm trạng được tuyển chọn riêng cho bạn.') + '<div class="cards">' + collections.map(collectionCard).join('') + '</div></section>'
-      + '<section class="section">' + sectionHead('Nghệ sĩ nổi bật', 'Mở trang nghệ sĩ để nghe full bài hát, album và theo dõi (' + directoryArtists.length + ' nghệ sĩ).', '<button class="text-button" data-view="artists">Xem tất cả nghệ sĩ →</button>') + '<div class="artists-grid">' + directoryArtists.slice(0, 12).map(artistCard).join('') + '</div></section>'
+      + '<section class="section">' + sectionHead('Nghệ sĩ nổi bật', 'Mở trang nghệ sĩ để nghe full bài hát, album và theo dõi (' + directoryArtists.length + ' nghệ sĩ).', '<button class="text-button" data-view="artists">Xem tất cả nghệ sĩ →</button>') + '<div class="artists-grid">' + getHomeFeaturedArtists(16).map(artistCard).join('') + '</div></section>'
+      + discoverSection
       + '<section class="section">' + sectionHead('Giai điệu hôm nay', homeGenre === 'all' ? 'Các bản nhạc độc quyền từ Jessica Studio (hỗ trợ đầy đủ EQ 5 dải).' : 'Thể loại: ' + escapeHTML(homeGenre), '<button class="text-button" data-view="search">Tìm nhạc Spotube →</button>') + trackRows(filteredTracks, '') + '</section>'
       + soraSection
       + '<section class="section">' + sectionHead('Top 100 Việt Nam', 'Phát file nhạc thuần không quảng cáo · ' + chartDate, '<button class="text-button" data-view="chart">Xem cả 100 bài →</button>') + chartRows(chartTracks.slice(0, 5)) + '</section>';
@@ -1884,6 +1931,7 @@ function renderContent() {
     const raw = search.value.trim();
     const query = normalize(raw);
     const results = tracks.filter(t => normalize(t.title + ' ' + t.artist + ' ' + t.genre).includes(query));
+    const discoverResults = discoverTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const soraResults = soraTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const chartResults = chartTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const localArtists = query ? directoryArtists.filter(a => normalize(a.name).includes(query)).slice(0, 6) : [];
@@ -1894,11 +1942,12 @@ function renderContent() {
     markup = '<div class="view-head"><div><h1 class="view-title">Search</h1><p class="view-copy">' + (raw ? 'Kết quả cho “' + escapeHTML(raw) + '”' : 'Tìm bất kỳ bài hát, nghệ sĩ hay album nào trên thế giới.') + '</p></div></div>';
     if (onlineSearchState.loading) markup += '<div class="loading-banner"><span class="spinner"></span><span>Đang tìm trực tuyến qua Spotube…</span></div>';
     if (combinedArtists.length) markup += '<section class="section">' + sectionHead('Artists', '') + '<div class="artists-grid">' + combinedArtists.slice(0, 6).map(artistCard).join('') + '</div></section>';
+    if (discoverResults.length) markup += '<section class="section">' + sectionHead('Khám phá bài hát mới', '') + trackRows(discoverResults, '') + '</section>';
     if (soraResults.length) markup += '<section class="section">' + sectionHead('Sora Song Mixes', '') + trackRows(soraResults, '') + '</section>';
     if (onlineSearchState.tracks.length) markup += '<section class="section">' + sectionHead('Bài hát trực tuyến (Spotube)', '') + trackRows(onlineSearchState.tracks, '') + '</section>';
     if (chartResults.length) markup += '<section class="section">' + sectionHead('Top 100 Việt Nam', '') + chartRows(chartResults) + '</section>';
     if (results.length) markup += '<section class="section">' + sectionHead('Jessica Studio', '') + trackRows(results) + '</section>';
-    if (!onlineSearchState.loading && !results.length && !soraResults.length && !chartResults.length && !onlineSearchState.tracks.length && !combinedArtists.length) {
+    if (!onlineSearchState.loading && !results.length && !discoverResults.length && !soraResults.length && !chartResults.length && !onlineSearchState.tracks.length && !combinedArtists.length) {
       markup += '<div class="empty">Không tìm thấy kết quả phù hợp.</div>';
     }
   } else if (view === 'library') {
@@ -1928,6 +1977,11 @@ function renderContent() {
     markup = '<div class="view-head"><div><h1 class="view-title">Local Tracks</h1><p class="view-copy">' + savedTracks.length + ' bài có tệp audio/LRC lưu trong trình duyệt</p></div>'
       + (getLocalAudioIds().length ? '<button class="primary" data-action="play-local-all">' + svg('play') + ' Phát tất cả</button>' : '')
       + '</div>' + trackRows(savedTracks, 'Mở nút Nguồn phát trên bất kỳ bài nào để tự tải tệp MP3/M4A và lời .lrc từ máy.');
+  } else if (view === 'discover-new') {
+    markup = '<div class="view-head">'
+      + '<div><h1 class="view-title">Khám phá bài hát mới</h1><p class="view-copy">' + discoverTracks.length + ' bản hit V-Pop, Indie, Ballad &amp; Quốc tế · Phát file nhạc thuần không quảng cáo</p></div>'
+      + '<div class="view-actions"><button class="primary" data-action="play-discover-all">' + svg('play') + ' Phát tất cả</button></div>'
+      + '</div>' + trackRows(discoverTracks, 'Chưa có bài hát.');
   } else if (view === 'sora-mixes') {
     markup = '<div class="view-head">'
       + '<div><h1 class="view-title">Sora Song Mixes</h1><p class="view-copy">' + soraTracks.length + ' bài hát đồng bộ từ Sora · Phát file nhạc thuần không quảng cáo</p></div>'
@@ -1979,6 +2033,11 @@ function renderContent() {
     renderNowStageNextPill();
     loadLyricsForTrack(current.id);
     drawVisualizerFrame();
+  } else if (view === 'discover-new') {
+    markup = '<div class="view-head">'
+      + '<div><h1 class="view-title">Khám phá bài hát mới</h1><p class="view-copy">' + discoverTracks.length + ' bản hit V-Pop, Indie, Ballad &amp; Quốc tế · Phát file nhạc thuần không quảng cáo</p></div>'
+      + '<div class="view-actions"><button class="primary" data-action="play-discover-all">' + svg('play') + ' Phát tất cả</button></div>'
+      + '</div>' + trackRows(discoverTracks, 'Chưa có bài hát.');
   } else if (view === 'sora-mixes') {
     markup = '<div class="view-head">'
       + '<div><h1 class="view-title">Sora Song Mixes</h1><p class="view-copy">' + soraTracks.length + ' bài hát đồng bộ từ Sora · Phát file nhạc thuần không quảng cáo</p></div>'
@@ -2028,7 +2087,7 @@ async function openArtistProfile(artistName, artistId = '') {
   if (!cleanName) return;
   const key = normalize(cleanName);
   const dirEntry = artistDirectoryByKey.get(key);
-  const localChartTracks = [...chartTracks, ...soraTracks].filter(t => normalize(t.artist).includes(key));
+  const localChartTracks = [...chartTracks, ...soraTracks, ...discoverTracks].filter(t => normalize(t.artist).includes(key));
   const localStudioTracks = tracks.filter(t => normalize(t.artist).includes(key));
 
   activeArtistState = {
@@ -2372,6 +2431,8 @@ const actions = {
   'follow-artist': toggleFollowArtist,
   'play-local-all': () => { const ids = getLocalAudioIds(); if (ids.length) start(ids); },
   'play-sora-all': () => { const ids = soraTracks.map(t => t.id); if (ids.length) start(ids); },
+  'play-discover-all': () => { const ids = discoverTracks.map(t => t.id); if (ids.length) start(ids); },
+  'shuffle-discover': () => { if (discoverTracks.length) { discoverOffset = (discoverOffset + 8) % discoverTracks.length; renderContent(); } },
   'chart-filter': f => { chartFilter = f; renderContent(); },
   'chart-start': () => start(chartTracks.map(t => t.id)),
   'cache-chart-all': () => startBatchCache(chartTracks, 'Top 100 Việt Nam'),
@@ -2614,5 +2675,5 @@ const initialArtist = params.get('artist');
 const initialView = params.get('view');
 if (initialArtist) openArtistProfile(initialArtist);
 else if (params.get('fs') === '1') go('now', false);
-else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
+else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings', 'sora-mixes', 'discover-new'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
 restoreMedia();

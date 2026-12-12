@@ -1,10 +1,11 @@
-const CACHE_NAME = 'jessica-music-shell-v7';
+const CACHE_NAME = 'jessica-music-shell-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './style.css',
   './chart.js',
   './sora-catalog.js',
+  './discover-catalog.js',
   './audio-manifest.js',
   './themes-data.js',
   './theme-studio.js',
