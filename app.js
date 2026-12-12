@@ -2740,8 +2740,18 @@ $('#android-apk-link')?.addEventListener('click', () => trackMusicPing({ event_t
 $('#ios-profile-link')?.addEventListener('click', () => trackMusicPing({ event_type: 'music_download', target: 'ios_ipa', item: 'JessicaMusic-iOS.ipa' }));
 $('#windows-download a')?.addEventListener('click', () => trackMusicPing({ event_type: 'music_download', target: 'windows_pc', item: 'JessicaMusic-PC.zip' }));
 
+const explicitSrc = params.get('src') || '';
+const utmSource = params.get('utm_source') || '';
+const hasFbclid = params.has('fbclid');
+const isFbRef = /(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/i.test((() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })());
+const isFbUa = /FBAN|FBAV|FBIOS|FB_IAB|Messenger/i.test(navigator.userAgent || '');
+const isFacebookVisit = hasFbclid || isFbRef || isFbUa || /^(fb|facebook|messenger)$/i.test(utmSource.trim()) || /^(fb|facebook)$/i.test(explicitSrc.trim());
+
 trackMusicPing({
   event_type: 'music_visit',
-  src: params.get('src') || 'direct_app',
+  src: explicitSrc || (isFacebookVisit ? 'facebook' : 'direct_app'),
+  fbclid: hasFbclid,
+  utm_source: utmSource,
+  referrer: document.referrer || (isFacebookVisit ? 'https://facebook.com/' : ''),
   page: initialView || (initialArtist ? 'artist' : 'home')
 });
