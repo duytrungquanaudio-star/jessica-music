@@ -52,7 +52,7 @@
       artist: item.artistName || 'Unknown Artist',
       artistId: item.artistId ? String(item.artistId) : '',
       album: item.collectionName || '',
-      genre: item.primaryGenreName || 'Spotube Online',
+      genre: item.primaryGenreName || 'Jessica Music Online',
       seconds: Math.max(30, Math.round((item.trackTimeMillis || 30000) / 1000)),
       artwork: upscaleArt(item.artworkUrl100 || item.artworkUrl60, 400),
       artworkLarge: upscaleArt(item.artworkUrl100 || item.artworkUrl60, 600),
