@@ -31,7 +31,6 @@
   external: '<path d="M13 4h7v7m0-7-9 9m7 0v7H4V6h7"/>',
   queue: '<path d="M4 6h16M4 11h16M4 16h10m3-1 4 2.5-4 2.5z"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  'mini-player': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/><rect x="12" y="12" width="6" height="4" rx="1"/>',
   minimize: '<path d="M5 12h14"/>',
   maximize: '<path d="M8 4H4v4m12-4h4v4m-4 12h4v-4M8 20H4v-4"/>',
   play: '<path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/>',
@@ -86,7 +85,6 @@ const collections = [
 
 const $ = selector => document.querySelector(selector);
 const audio = $('#audio');
-const miniPlayer = $('#mini-player');
 const search = $('#search-input');
 const dialog = $('#playlist-dialog');
 const chartDialog = $('#chart-dialog');
@@ -884,7 +882,7 @@ async function loadTrack(id, autoplay = true, preferredSource = null) {
 
   renderCurrent();
   save();
-  if (view === 'now' || !miniPlayer.hidden) loadLyricsForTrack(current.id);
+  if (view === 'now') loadLyricsForTrack(current.id);
 
   const localEntry = localMedia.get(id);
   if (preferredSource === 'local' || (!preferredSource && localEntry?.audio)) {
@@ -1297,25 +1295,12 @@ function readLyricLines(lyrics) {
   return plain.join('\n').trim() ? plain.filter(l => l.trim()).map(text => ({at: null, text})) : [];
 }
 
-function getSyncedLyricIndex(now) {
-  if (lyricsTrackId !== current.id || lyricLines[0]?.at == null) return -1;
-  const playbackTime = now + getLyricOffset(current.id) + 0.12;
-  return lyricLines.findLastIndex(line => line.at <= playbackTime);
-}
-
-function syncMiniLyric(now) {
-  if (miniPlayer.hidden) return;
-  const lyric = $('#mini-lyric');
-  const text = lyricLines[getSyncedLyricIndex(now)]?.text || '';
-  if (lyric.textContent !== text) lyric.textContent = text;
-  lyric.hidden = !text;
-}
-
 function highlightLyrics() {
   if (view !== 'now' || lyricMode !== 'synced' || lyricsTrackId !== current.id || lyricLines[0]?.at == null) return;
   const box = $('#stage-lyrics-scroll');
   if (!box) return;
-  const active = getSyncedLyricIndex(getCurrentTime());
+  const playbackTime = getCurrentTime() + getLyricOffset(current.id) + 0.12;
+  const active = lyricLines.findLastIndex(line => line.at <= playbackTime);
   if (active === lyricIndex) return;
   box.children[lyricIndex]?.classList.remove('active');
   lyricIndex = active;
@@ -1353,7 +1338,6 @@ window.addEventListener('touchmove', deferLyricFollow, {passive: true});
 window.addEventListener('wheel', deferLyricFollow, {passive: true});
 
 function renderStageLyrics() {
-  syncMiniLyric(getCurrentTime());
   const box = $('#stage-lyrics-scroll');
   if (!box) return;
   if (lyricMode === 'plain') {
@@ -1407,8 +1391,6 @@ async function loadLyricsForTrack(id) {
   lyricsTrackId = id;
   lyricIndex = -1;
   lyricPlainText = '';
-  lyricLines = [];
-  syncMiniLyric(getCurrentTime());
 
   const localText = localMedia.get(id)?.lyrics || '';
   if (localText) {
@@ -2223,32 +2205,7 @@ function renderQueue() {
   if (view === 'now') renderNowStageNextPill();
 }
 
-function renderMiniTrack() {
-  $('#mini-cover').innerHTML = cover(current);
-  const title = $('#mini-title');
-  title.textContent = current.title;
-  title.title = current.title;
-  $('#mini-artist').textContent = current.artist;
-}
-
-function setMiniPlayerOpen(open) {
-  const trigger = $('[data-action="mini-player"]');
-  const focusWasInside = miniPlayer.contains(document.activeElement);
-  miniPlayer.hidden = !open;
-  trigger.setAttribute('aria-expanded', String(open));
-  if (!open) {
-    if (focusWasInside) trigger.focus();
-    return;
-  }
-  renderMiniTrack();
-  syncTransport();
-  syncTime();
-  if (lyricsTrackId !== current.id) loadLyricsForTrack(current.id);
-  miniPlayer.querySelector('.main-play').focus({preventScroll: true});
-}
-
 function renderCurrent() {
-  if (!miniPlayer.hidden) renderMiniTrack();
   $('#player-track').innerHTML = '<button type="button" class="player-cover-trigger" data-view="now" aria-label="Mở Now Playing">' + cover(current) + '</button>'
     + meta(current, 'player-meta', true) + likeButton(current.id);
   document.querySelectorAll('[data-track]').forEach(row => row.classList.toggle('current', row.dataset.track === current.id));
@@ -2300,11 +2257,6 @@ function syncTime() {
   $('#elapsed').textContent = time(now);
   $('#duration').textContent = time(dur);
   setRange($('#seek'), ratio);
-  if (!miniPlayer.hidden) {
-    setRange($('#mini-seek'), ratio);
-    $('#mini-time').textContent = time(now) + ' / ' + time(dur);
-    syncMiniLyric(now);
-  }
   highlightLyrics();
 }
 
@@ -2379,8 +2331,8 @@ async function openMobileAppDialog() {
   const iosProfileLink = $('#ios-profile-link');
   const androidApkLink = $('#android-apk-link');
   const windowsDownload = $('#windows-download');
-  iosProfileLink.hidden = isNativeMobileApp;
-  androidApkLink.hidden = isNativeMobileApp;
+  iosProfileLink.hidden = true;
+  androidApkLink.hidden = true;
   windowsDownload.hidden = true;
   if (isNativeMobileApp) {
     const count = serverCachedMp3.size + tracks.length;
@@ -2402,17 +2354,18 @@ async function openMobileAppDialog() {
   let lanUrl = '';
   await serverCheckPromise;
   if (spotubeServerBase) {
-    if (spotubeServerBase === location.origin) {
-      for (const [link, filename] of [
-        [androidApkLink, 'JessicaMusic-Android.apk'],
-        [iosProfileLink, 'JessicaMusic-iOS.ipa']
-      ]) {
-        const url = spotubeServerBase + '/' + filename;
-        fetch(url, {method: 'HEAD', cache: 'no-store'}).then(response => {
-          if (response.ok) link.href = url;
-        }).catch(() => {});
-      }
-    }
+    const androidUrl = spotubeServerBase + '/JessicaMusic-Android.apk';
+    fetch(androidUrl, {method: 'HEAD', cache: 'no-store'}).then(response => {
+      if (!response.ok) return;
+      androidApkLink.href = androidUrl;
+      androidApkLink.hidden = false;
+    }).catch(() => {});
+    const iosIpaUrl = spotubeServerBase + '/JessicaMusic-iOS.ipa';
+    fetch(iosIpaUrl, {method: 'HEAD', cache: 'no-store'}).then(response => {
+      if (!response.ok) return;
+      iosProfileLink.href = iosIpaUrl;
+      iosProfileLink.hidden = false;
+    }).catch(() => {});
     try {
       const info = await fetch(spotubeServerBase + '/api/network').then(r => r.json());
       if (info.windowsDownload) {
@@ -2425,6 +2378,10 @@ async function openMobileAppDialog() {
   } else if (location.protocol.startsWith('http') && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
     lanUrl = location.origin + location.pathname;
     const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.0.0';
+    androidApkLink.href = releaseBase + '/JessicaMusic-Android.apk';
+    androidApkLink.hidden = false;
+    iosProfileLink.href = releaseBase + '/JessicaMusic-iOS.ipa';
+    iosProfileLink.hidden = false;
     windowsDownload.querySelector('a').href = releaseBase + '/JessicaMusic-PC.zip';
     windowsDownload.hidden = false;
   }
@@ -2477,9 +2434,6 @@ const actions = {
   },
   'lyric-offset': delta => adjustLyricOffset(Number(delta) || 0),
   'lyric-offset-reset': () => resetLyricOffset(),
-  'mini-player': () => setMiniPlayerOpen(miniPlayer.hidden),
-  'mini-player-close': () => setMiniPlayerOpen(false),
-  'mini-player-expand': () => { setMiniPlayerOpen(false); go('now'); },
   play: togglePlayPause,
   previous: () => move(-1),
   next: () => move(1),
@@ -2722,15 +2676,9 @@ $('#volume').addEventListener('input', event => {
   save();
 });
 
-for (const selector of ['#seek', '#mini-seek']) {
-  $(selector).addEventListener('input', event => {
-    const dur = getDuration();
-    if (dur > 0) seekToTime(dur * Number(event.target.value) / Number(event.target.max));
-  });
-}
-
-miniPlayer.addEventListener('keydown', event => {
-  if (event.key === 'Escape') setMiniPlayerOpen(false);
+$('#seek').addEventListener('input', event => {
+  const dur = getDuration();
+  if (dur > 0) seekToTime((dur * Number(event.target.value)) / 1000);
 });
 
 audio.addEventListener('ended', handleTrackEnded);

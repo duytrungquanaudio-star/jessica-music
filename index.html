@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=12">
   <script src="chart.js?v=10" defer></script>
   <script src="sora-catalog.js?v=10" defer></script>
   <script src="discover-catalog.js?v=10" defer></script>
@@ -24,7 +24,7 @@
   <script src="theme-studio.js?v=10" defer></script>
   <script src="mobile-audio.js?v=10" defer></script>
   <script src="spotube.js?v=10" defer></script>
-  <script src="app.js?v=17" defer></script>
+  <script src="app.js?v=14" defer></script>
 </head>
 <body>
   <div id="theme-wallpaper-layer" class="theme-wallpaper-layer" aria-hidden="true">
@@ -150,7 +150,6 @@
           <button class="icon-button main-play" data-action="play" aria-label="Phát" title="Phát / Tạm dừng (Space)" data-icon="play"></button>
           <button class="icon-button" data-action="next" aria-label="Bài tiếp" title="Bài tiếp (Shift + →)" data-icon="next"></button>
           <button class="icon-button toggle" data-action="repeat" aria-label="Lặp bài" title="Lặp bài hiện tại" aria-pressed="false" data-icon="repeat"></button>
-          <button class="icon-button" type="button" data-action="mini-player" aria-label="Mini player" title="Mini player" aria-controls="mini-player" aria-expanded="false" data-icon="mini-player"></button>
         </div>
       </div>
 
@@ -178,28 +177,6 @@
       <button data-view="library"><span data-icon="library"></span>Library</button>
     </nav>
   </div>
-
-  <section id="mini-player" class="mini-player" aria-label="Mini player" hidden>
-    <button id="mini-cover" class="mini-cover" type="button" data-action="mini-player-expand" aria-label="Mở Now Playing"></button>
-    <div class="mini-details">
-      <div class="mini-heading">
-        <div class="mini-meta">
-          <strong id="mini-title"></strong>
-          <span id="mini-artist"></span>
-        </div>
-        <button class="icon-button" type="button" data-action="mini-player-expand" aria-label="Mở Now Playing" title="Mở Now Playing" data-icon="maximize"></button>
-        <button class="icon-button" type="button" data-action="mini-player-close" aria-label="Đóng mini player" title="Đóng mini player" data-icon="close"></button>
-      </div>
-      <p id="mini-lyric" class="mini-lyric" hidden></p>
-      <div class="mini-transport">
-        <button class="icon-button" type="button" data-action="previous" aria-label="Bài trước" data-icon="previous"></button>
-        <button class="icon-button main-play" type="button" data-action="play" aria-label="Phát" data-icon="play"></button>
-        <button class="icon-button" type="button" data-action="next" aria-label="Bài tiếp" data-icon="next"></button>
-        <span id="mini-time" class="mini-time"></span>
-      </div>
-    </div>
-    <input id="mini-seek" aria-label="Tiến độ phát trong mini player" type="range" min="0" max="1000" value="0">
-  </section>
 
   <!-- Hidden background YouTube host -->
   <div id="yt-engine-host" class="yt-engine-host" aria-hidden="true"></div>
@@ -321,19 +298,19 @@
       <h2 id="mobile-dialog-title">Tải App PC &amp; Kết nối iOS / Android</h2>
       <button class="icon-button" type="button" data-action="close-mobile-app" aria-label="Đóng" data-icon="close"></button>
     </div>
-    <p class="dialog-sub">Tải Jessica Music cho iOS hoặc Android với 23 giao diện và 101 tùy chọn hình nền.</p>
+    <p class="dialog-sub">Để nghe trên điện thoại, hãy giữ Jessica Music chạy trên máy tính và kết nối hai thiết bị cùng mạng Wi-Fi.</p>
     <div id="mobile-install-slot"></div>
     <div id="mobile-qr-box" class="mobile-qr-box"></div>
     <div class="mobile-guides">
       <div class="mobile-guide-card">
         <strong>iPhone / iPad (App iOS .ipa)</strong>
-        <p>Tải file <b>.ipa</b> và ký để cài bằng <b>AltStore</b> hoặc <b>Sideloadly</b>.</p>
-        <a id="ios-profile-link" class="outline mobile-install-btn" href="https://github.com/duytrungquanaudio-star/jessica-music/releases/download/mobile-themes-2026-12-12/JessicaMusic-iOS.ipa">Tải app iOS (.ipa)</a>
+        <p>App native độc lập chạy 5G/Wi-Fi/Offline (không cần PC). Tải file <b>.ipa</b> và cài bằng <b>Sideloadly / AltStore / SideStore / ESign</b>.</p>
+        <a id="ios-profile-link" class="outline mobile-install-btn" download="JessicaMusic-iOS.ipa" hidden>Tải app iOS (.ipa)</a>
       </div>
       <div class="mobile-guide-card">
         <strong>Android (App Android .apk)</strong>
-        <p>App native độc lập chạy 5G/Wi-Fi/Offline (không cần PC). Tải file <b>.apk</b> và mở trên điện thoại để cài. Nếu đang dùng bản cũ, hãy lưu dữ liệu cần giữ rồi gỡ bản cũ vì bản mới dùng khóa ký khác.</p>
-        <a id="android-apk-link" class="outline mobile-install-btn" href="https://github.com/duytrungquanaudio-star/jessica-music/releases/download/mobile-themes-2026-12-12/JessicaMusic-Android.apk">Tải app Android (.apk)</a>
+        <p>App native độc lập chạy 5G/Wi-Fi/Offline (không cần PC). Tải file <b>.apk</b> và bấm cài trực tiếp trên điện thoại.</p>
+        <a id="android-apk-link" class="outline mobile-install-btn" download="JessicaMusic-Android.apk" hidden>Tải app Android (.apk)</a>
       </div>
     </div>
     <div id="windows-download" class="dialog-footer-actions" style="margin-top:14px" hidden>
