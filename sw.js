@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jessica-music-shell-v14';
+const CACHE_NAME = 'jessica-music-shell-v15';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -49,7 +49,7 @@ self.addEventListener('fetch', event => {
   // Never intercept /api/ endpoints, Range audio requests, or cross-origin requests
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || req.headers.has('range')) return;
-  if (url.pathname === '/JessicaMusic-PC.zip' || url.pathname === '/JessicaMusic-Android.apk') return;
+  if (url.pathname === '/JessicaMusic-PC.zip' || url.pathname === '/JessicaMusic-Android.apk' || url.pathname === '/JessicaMusic-iOS.ipa') return;
   if (url.pathname.startsWith('/assets/audio/')) return;
 
   // Network-first for HTML/JS/CSS so updates apply immediately, fallback to cache offline

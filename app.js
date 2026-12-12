@@ -2331,8 +2331,8 @@ async function openMobileAppDialog() {
   const iosProfileLink = $('#ios-profile-link');
   const androidApkLink = $('#android-apk-link');
   const windowsDownload = $('#windows-download');
-  iosProfileLink.hidden = true;
-  androidApkLink.hidden = true;
+  iosProfileLink.hidden = isNativeMobileApp;
+  androidApkLink.hidden = isNativeMobileApp;
   windowsDownload.hidden = true;
   if (isNativeMobileApp) {
     const count = serverCachedMp3.size + tracks.length;
@@ -2354,18 +2354,17 @@ async function openMobileAppDialog() {
   let lanUrl = '';
   await serverCheckPromise;
   if (spotubeServerBase) {
-    const androidUrl = spotubeServerBase + '/JessicaMusic-Android.apk';
-    fetch(androidUrl, {method: 'HEAD', cache: 'no-store'}).then(response => {
-      if (!response.ok) return;
-      androidApkLink.href = androidUrl;
-      androidApkLink.hidden = false;
-    }).catch(() => {});
-    const iosIpaUrl = spotubeServerBase + '/JessicaMusic-iOS.ipa';
-    fetch(iosIpaUrl, {method: 'HEAD', cache: 'no-store'}).then(response => {
-      if (!response.ok) return;
-      iosProfileLink.href = iosIpaUrl;
-      iosProfileLink.hidden = false;
-    }).catch(() => {});
+    if (spotubeServerBase === location.origin) {
+      for (const [link, filename] of [
+        [androidApkLink, 'JessicaMusic-Android.apk'],
+        [iosProfileLink, 'JessicaMusic-iOS.ipa']
+      ]) {
+        const url = spotubeServerBase + '/' + filename;
+        fetch(url, {method: 'HEAD', cache: 'no-store'}).then(response => {
+          if (response.ok) link.href = url;
+        }).catch(() => {});
+      }
+    }
     try {
       const info = await fetch(spotubeServerBase + '/api/network').then(r => r.json());
       if (info.windowsDownload) {
@@ -2378,10 +2377,6 @@ async function openMobileAppDialog() {
   } else if (location.protocol.startsWith('http') && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
     lanUrl = location.origin + location.pathname;
     const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.0.0';
-    androidApkLink.href = releaseBase + '/JessicaMusic-Android.apk';
-    androidApkLink.hidden = false;
-    iosProfileLink.href = releaseBase + '/JessicaMusic-iOS.ipa';
-    iosProfileLink.hidden = false;
     windowsDownload.querySelector('a').href = releaseBase + '/JessicaMusic-PC.zip';
     windowsDownload.hidden = false;
   }
