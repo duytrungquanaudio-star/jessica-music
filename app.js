@@ -31,6 +31,7 @@
   external: '<path d="M13 4h7v7m0-7-9 9m7 0v7H4V6h7"/>',
   queue: '<path d="M4 6h16M4 11h16M4 16h10m3-1 4 2.5-4 2.5z"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  'mini-player': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/><rect x="12" y="12" width="6" height="4" rx="1"/>',
   minimize: '<path d="M5 12h14"/>',
   maximize: '<path d="M8 4H4v4m12-4h4v4m-4 12h4v-4M8 20H4v-4"/>',
   play: '<path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/>',
@@ -85,6 +86,7 @@ const collections = [
 
 const $ = selector => document.querySelector(selector);
 const audio = $('#audio');
+const miniPlayer = $('#mini-player');
 const search = $('#search-input');
 const dialog = $('#playlist-dialog');
 const chartDialog = $('#chart-dialog');
@@ -882,7 +884,7 @@ async function loadTrack(id, autoplay = true, preferredSource = null) {
 
   renderCurrent();
   save();
-  if (view === 'now') loadLyricsForTrack(current.id);
+  if (view === 'now' || !miniPlayer.hidden) loadLyricsForTrack(current.id);
 
   const localEntry = localMedia.get(id);
   if (preferredSource === 'local' || (!preferredSource && localEntry?.audio)) {
@@ -1295,12 +1297,25 @@ function readLyricLines(lyrics) {
   return plain.join('\n').trim() ? plain.filter(l => l.trim()).map(text => ({at: null, text})) : [];
 }
 
+function getSyncedLyricIndex(now) {
+  if (lyricsTrackId !== current.id || lyricLines[0]?.at == null) return -1;
+  const playbackTime = now + getLyricOffset(current.id) + 0.12;
+  return lyricLines.findLastIndex(line => line.at <= playbackTime);
+}
+
+function syncMiniLyric(now) {
+  if (miniPlayer.hidden) return;
+  const lyric = $('#mini-lyric');
+  const text = lyricLines[getSyncedLyricIndex(now)]?.text || '';
+  if (lyric.textContent !== text) lyric.textContent = text;
+  lyric.hidden = !text;
+}
+
 function highlightLyrics() {
   if (view !== 'now' || lyricMode !== 'synced' || lyricsTrackId !== current.id || lyricLines[0]?.at == null) return;
   const box = $('#stage-lyrics-scroll');
   if (!box) return;
-  const playbackTime = getCurrentTime() + getLyricOffset(current.id) + 0.12;
-  const active = lyricLines.findLastIndex(line => line.at <= playbackTime);
+  const active = getSyncedLyricIndex(getCurrentTime());
   if (active === lyricIndex) return;
   box.children[lyricIndex]?.classList.remove('active');
   lyricIndex = active;
@@ -1338,6 +1353,7 @@ window.addEventListener('touchmove', deferLyricFollow, {passive: true});
 window.addEventListener('wheel', deferLyricFollow, {passive: true});
 
 function renderStageLyrics() {
+  syncMiniLyric(getCurrentTime());
   const box = $('#stage-lyrics-scroll');
   if (!box) return;
   if (lyricMode === 'plain') {
@@ -1391,6 +1407,8 @@ async function loadLyricsForTrack(id) {
   lyricsTrackId = id;
   lyricIndex = -1;
   lyricPlainText = '';
+  lyricLines = [];
+  syncMiniLyric(getCurrentTime());
 
   const localText = localMedia.get(id)?.lyrics || '';
   if (localText) {
@@ -2205,7 +2223,32 @@ function renderQueue() {
   if (view === 'now') renderNowStageNextPill();
 }
 
+function renderMiniTrack() {
+  $('#mini-cover').innerHTML = cover(current);
+  const title = $('#mini-title');
+  title.textContent = current.title;
+  title.title = current.title;
+  $('#mini-artist').textContent = current.artist;
+}
+
+function setMiniPlayerOpen(open) {
+  const trigger = $('[data-action="mini-player"]');
+  const focusWasInside = miniPlayer.contains(document.activeElement);
+  miniPlayer.hidden = !open;
+  trigger.setAttribute('aria-expanded', String(open));
+  if (!open) {
+    if (focusWasInside) trigger.focus();
+    return;
+  }
+  renderMiniTrack();
+  syncTransport();
+  syncTime();
+  if (lyricsTrackId !== current.id) loadLyricsForTrack(current.id);
+  miniPlayer.querySelector('.main-play').focus({preventScroll: true});
+}
+
 function renderCurrent() {
+  if (!miniPlayer.hidden) renderMiniTrack();
   $('#player-track').innerHTML = '<button type="button" class="player-cover-trigger" data-view="now" aria-label="Mở Now Playing">' + cover(current) + '</button>'
     + meta(current, 'player-meta', true) + likeButton(current.id);
   document.querySelectorAll('[data-track]').forEach(row => row.classList.toggle('current', row.dataset.track === current.id));
@@ -2257,6 +2300,11 @@ function syncTime() {
   $('#elapsed').textContent = time(now);
   $('#duration').textContent = time(dur);
   setRange($('#seek'), ratio);
+  if (!miniPlayer.hidden) {
+    setRange($('#mini-seek'), ratio);
+    $('#mini-time').textContent = time(now) + ' / ' + time(dur);
+    syncMiniLyric(now);
+  }
   highlightLyrics();
 }
 
@@ -2429,6 +2477,9 @@ const actions = {
   },
   'lyric-offset': delta => adjustLyricOffset(Number(delta) || 0),
   'lyric-offset-reset': () => resetLyricOffset(),
+  'mini-player': () => setMiniPlayerOpen(miniPlayer.hidden),
+  'mini-player-close': () => setMiniPlayerOpen(false),
+  'mini-player-expand': () => { setMiniPlayerOpen(false); go('now'); },
   play: togglePlayPause,
   previous: () => move(-1),
   next: () => move(1),
@@ -2671,9 +2722,15 @@ $('#volume').addEventListener('input', event => {
   save();
 });
 
-$('#seek').addEventListener('input', event => {
-  const dur = getDuration();
-  if (dur > 0) seekToTime((dur * Number(event.target.value)) / 1000);
+for (const selector of ['#seek', '#mini-seek']) {
+  $(selector).addEventListener('input', event => {
+    const dur = getDuration();
+    if (dur > 0) seekToTime(dur * Number(event.target.value) / Number(event.target.max));
+  });
+}
+
+miniPlayer.addEventListener('keydown', event => {
+  if (event.key === 'Escape') setMiniPlayerOpen(false);
 });
 
 audio.addEventListener('ended', handleTrackEnded);
