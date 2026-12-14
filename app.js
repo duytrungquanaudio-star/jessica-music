@@ -128,19 +128,28 @@ const discoverTracks = (window.DISCOVER_CATALOG?.tracks || []).map((track, index
   source: 'discover'
 }));
 
+const artistPackTracks = (window.ARTISTS_CATALOG?.tracks || []).map((track, index) => ({
+  ...track,
+  key: track.id,
+  rank: 301 + index,
+  genre: track.genre || 'Nghệ sĩ nổi bật',
+  source: 'artist-pack'
+}));
+
 const trackById = new Map(tracks.map(track => [track.id, track]));
 const trackRegistry = new Map();
 tracks.forEach(t => trackRegistry.set(t.id, t));
 chartTracks.forEach(t => trackRegistry.set(t.id, t));
 soraTracks.forEach(t => trackRegistry.set(t.id, t));
 discoverTracks.forEach(t => trackRegistry.set(t.id, t));
+artistPackTracks.forEach(t => trackRegistry.set(t.id, t));
 if (saved.onlineCache && typeof saved.onlineCache === 'object') {
   Object.values(saved.onlineCache).forEach(t => {
     if (t && t.id && !trackRegistry.has(t.id)) trackRegistry.set(t.id, t);
   });
 }
 
-const directoryArtists = Spotube.buildDirectoryArtists([...chartTracks, ...soraTracks, ...discoverTracks], tracks);
+const directoryArtists = Spotube.buildDirectoryArtists([...chartTracks, ...soraTracks, ...discoverTracks, ...artistPackTracks], tracks);
 const artistDirectoryByKey = new Map(directoryArtists.map(a => [a.key, a]));
 
 let discoverOffset = 0;
@@ -1697,9 +1706,12 @@ function trackRows(items, empty, playlistId = '') {
   return '<div class="track-list">' + items.map(track => {
     const removeBtn = playlistId ? button('remove-track', 'close', 'Gỡ khỏi playlist', playlistId + '|' + track.id) : '';
     const isCached = serverCachedMp3.has(sanitizeTrackId(track.id));
+    const hasCloudFull = Boolean(getCloudAudioUrl(track.id));
     const srcPill = isCached ? '<span class="source-pill mp3">Offline</span>'
       : localMedia.get(track.id)?.audio ? '<span class="source-pill local">Local</span>'
-      : track.source === 'spotube' ? '<span class="source-pill yt">Online</span>' : '';
+      : hasCloudFull ? '<span class="source-pill mp3">Full</span>'
+      : (isNativeMobileApp || spotubeServerBase) ? '<span class="source-pill mp3">Full</span>'
+      : track.source === 'spotube' ? '<span class="source-pill yt" title="Mở bằng App PC/Mobile để phát full bài">30s Preview</span>' : '';
     return '<div class="track-row' + (track.id === current.id ? ' current' : '') + (playlistId ? ' has-remove' : '') + '" data-track="' + escapeHTML(track.id) + '">'
       + '<button class="track-select" data-action="track" data-id="' + escapeHTML(track.id) + '" data-context="' + escapeHTML(context) + '">'
       + '<span class="cover-wrap">' + cover(track) + eqBars + '</span>'
@@ -2127,7 +2139,7 @@ async function openArtistProfile(artistName, artistId = '') {
   if (!cleanName) return;
   const key = normalize(cleanName);
   const dirEntry = artistDirectoryByKey.get(key);
-  const localChartTracks = [...chartTracks, ...soraTracks, ...discoverTracks].filter(t => normalize(t.artist).includes(key));
+  const localChartTracks = [...chartTracks, ...soraTracks, ...discoverTracks, ...artistPackTracks].filter(t => normalize(t.artist).includes(key));
   const localStudioTracks = tracks.filter(t => normalize(t.artist).includes(key));
 
   activeArtistState = {
