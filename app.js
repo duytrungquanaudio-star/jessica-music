@@ -298,7 +298,7 @@ const normalize = value => String(value ?? '').toLowerCase().normalize('NFD').re
 const attr = (key, value) => ' ' + key + '="' + escapeHTML(value) + '"';
 const button = (action, icon, label, id, extra = '') => '<button type="button" class="icon-button ' + extra + '" data-action="' + action + '"' + (id ? attr('data-id', id) : '') + attr('aria-label', label) + ' title="' + escapeHTML(label) + '">' + svg(icon) + '</button>';
 const cover = (track, cls = '') => track.artwork
-  ? '<img class="cover file-cover ' + cls + '" src="' + escapeHTML(track.artwork) + '" alt="" loading="lazy">'
+  ? '<img class="cover file-cover ' + cls + '" src="' + escapeHTML(track.artwork) + '" alt="" decoding="async">'
   : '<span class="cover ' + cls + '" aria-hidden="true" style="--pos:' + (track.pos || '0% 0%') + '"></span>';
 const artistButton = (artistName, artistId = '') => '<button type="button" class="artist-link" data-action="open-artist" data-id="' + escapeHTML(Spotube.primaryArtist(artistName)) + '"' + (artistId ? attr('data-artist-id', artistId) : '') + '>' + escapeHTML(artistName) + '</button>';
 const meta = (track, cls = 'queue-meta', clickableArtist = false) => '<span class="' + cls + '"><strong>' + escapeHTML(track.title) + '</strong><small>' + (clickableArtist ? artistButton(track.artist, track.artistId) : escapeHTML(track.artist)) + '</small></span>';
@@ -2439,12 +2439,12 @@ async function openMobileAppDialog() {
     } catch {}
   } else if (location.protocol.startsWith('http') && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
     lanUrl = location.origin + location.pathname;
-    const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.0.0';
+    const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.1.0';
     androidApkLink.href = releaseBase + '/JessicaMusic-Android.apk';
     androidApkLink.hidden = false;
     iosProfileLink.href = releaseBase + '/JessicaMusic-iOS.ipa';
     iosProfileLink.hidden = false;
-    windowsDownload.querySelector('a').href = releaseBase + '/JessicaMusic-PC.zip';
+    windowsDownload.querySelector('a').href = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.0.0/JessicaMusic-PC.zip';
     windowsDownload.hidden = false;
   }
 
