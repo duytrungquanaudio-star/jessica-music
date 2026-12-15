@@ -2575,7 +2575,7 @@ async function openMobileAppDialog() {
     } catch {}
   } else if (location.protocol.startsWith('http') && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
     lanUrl = location.origin + location.pathname;
-    const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.1.0';
+    const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.2.0';
     androidApkLink.href = releaseBase + '/JessicaMusic-Android.apk';
     androidApkLink.hidden = false;
     iosProfileLink.href = releaseBase + '/JessicaMusic-iOS.ipa';
