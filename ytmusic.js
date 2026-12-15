@@ -360,10 +360,9 @@
     return out;
   }
 
-  async function ytmInnerTubeBrowse(browseId, cookieStr, serverBase) {
+  async function ytmInnerTubeRequest(endpoint, browseId, cookieStr, serverBase) {
     const authHeader = cookieStr ? await computeSapisidHash(cookieStr) : '';
     const payload = {
-      browseId,
       context: {
         client: {
           clientName: 'WEB_REMIX',
@@ -373,6 +372,7 @@
         }
       }
     };
+    if (endpoint === 'browse' && browseId) payload.browseId = browseId;
 
     // 1. Native Mobile App (CapacitorHttp — zero CORS!)
     const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
@@ -387,7 +387,7 @@
       if (cookieStr) headers.Cookie = cookieStr;
       if (authHeader) headers.Authorization = authHeader;
       const res = await capHttp.post({
-        url: 'https://music.youtube.com/youtubei/v1/browse?prettyPrint=false',
+        url: `https://music.youtube.com/youtubei/v1/${endpoint}?prettyPrint=false`,
         headers,
         data: payload,
         connectTimeout: 12000,
@@ -402,26 +402,114 @@
       const res = await fetch(serverBase + '/api/ytm/browse', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ browseId, cookie: cookieStr || '', authorization: authHeader })
+        body: JSON.stringify({ endpoint, browseId: browseId || '', cookie: cookieStr || '', authorization: authHeader })
       });
       if (!res.ok) throw new Error('Server YTM HTTP ' + res.status);
       return await res.json();
     }
 
-    throw new Error('Để dùng Cookie YouTube Music trực tiếp, hãy mở trên App iOS/Android hoặc chạy bản PC Server. Trên Web hãy dùng Đăng nhập Google OAuth hoặc dán Link Playlist YouTube Music.');
+    throw new Error('Để đăng nhập 1 chạm YouTube Music giống Sora, hãy mở bằng App iOS/Android v2.3.0 hoặc bật bản PC Server. Trên Web thuần hãy dùng tab Link Playlist hoặc Google OAuth.');
   }
 
-  // Sync private YouTube Music library using user-provided Cookie (SAPISID)
+  async function ytmInnerTubeBrowse(browseId, cookieStr, serverBase) {
+    return await ytmInnerTubeRequest('browse', browseId, cookieStr, serverBase);
+  }
+
+  function extractAccountInfo(menuJson) {
+    let name = 'YouTube Music';
+    let email = 'Đã kết nối YouTube Music';
+    let avatar = '';
+    const walk = node => {
+      if (!node || typeof node !== 'object') return;
+      if (node.activeAccountHeaderRenderer) {
+        const h = node.activeAccountHeaderRenderer;
+        const n = h.accountName?.simpleText || h.accountName?.runs?.map(r => r.text).join('');
+        const e = h.channelHandle?.simpleText || h.email?.simpleText || h.email?.runs?.map(r => r.text).join('');
+        const thumbs = h.accountPhoto?.thumbnails || [];
+        if (n) name = n;
+        if (e) email = e;
+        if (thumbs.length) avatar = thumbs[thumbs.length - 1].url || avatar;
+        return;
+      }
+      if (Array.isArray(node)) node.forEach(walk);
+      else Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v); });
+    };
+    walk(menuJson);
+    return { name, email, avatar };
+  }
+
+  function extractLibraryArtists(json) {
+    const list = [];
+    const seen = new Set();
+    const walk = node => {
+      if (!node || typeof node !== 'object') return;
+      const item = node.musicResponsiveListItemRenderer;
+      if (item) {
+        const name = item.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.map(r => r.text).join('') || '';
+        const thumbs = item.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
+        const avatar = thumbs[thumbs.length - 1]?.url || '';
+        const key = name.toLowerCase().trim();
+        if (name && !seen.has(key)) {
+          seen.add(key);
+          list.push({ name: cleanArtistChannel(name), channelId: '', avatar });
+        }
+        return;
+      }
+      if (Array.isArray(node)) node.forEach(walk);
+      else Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v); });
+    };
+    walk(json);
+    return list;
+  }
+
+  function hasNativeSoraSignIn(serverBase = '') {
+    return Boolean(window.Capacitor?.Plugins?.YouTubeMusicAuth?.signIn || serverBase);
+  }
+
+  // 1-Click Sora-style YouTube Music Login (Native iOS/Android sheet OR Windows PC popup window!)
+  async function signInSoraStyle(serverBase = '', onProgress = () => {}) {
+    const nativePlugin = window.Capacitor?.Plugins?.YouTubeMusicAuth;
+    let cookie = '';
+
+    if (nativePlugin && typeof nativePlugin.signIn === 'function') {
+      onProgress('Đang mở cửa sổ Đăng nhập YouTube Music…');
+      const res = await nativePlugin.signIn();
+      cookie = res?.cookie || '';
+    } else if (serverBase) {
+      onProgress('Đang mở cửa sổ Đăng nhập YouTube Music trên máy tính — hãy đăng nhập tài khoản Google của bạn…');
+      const res = await fetch(serverBase + '/api/ytm/login-window', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || !data?.ok || !data?.cookie) {
+        throw new Error(data?.error || 'Không lấy được phiên đăng nhập YouTube Music.');
+      }
+      cookie = data.cookie;
+    } else {
+      throw new Error('NO_NATIVE_BRIDGE');
+    }
+
+    if (!cookie) throw new Error('Chưa nhận được phiên đăng nhập YouTube Music.');
+    return await syncWithCookie(cookie, serverBase, onProgress);
+  }
+
+  // Sync private YouTube Music library using session Cookie (SAPISID)
   async function syncWithCookie(rawCookie, serverBase = '', onProgress = () => {}) {
     const cookie = String(rawCookie || '').trim();
     if (!/(?:SAPISID|__Secure-3PAPISID)=/.test(cookie)) {
       throw new Error('Cookie chưa chứa SAPISID / __Secure-3PAPISID từ music.youtube.com.');
     }
-    onProgress('Đang kết nối phiên YouTube Music (SAPISIDHASH)…');
+
+    onProgress('Đang xác thực tài khoản YouTube Music…');
+    let accInfo = { name: 'YouTube Music', email: 'Đã kết nối music.youtube.com', avatar: '' };
+    try {
+      const menuJson = await ytmInnerTubeRequest('account/account_menu', '', cookie, serverBase);
+      accInfo = extractAccountInfo(menuJson);
+    } catch {}
+
+    onProgress('Đang đồng bộ Liked Songs từ YouTube Music…');
     const likedJson = await ytmInnerTubeBrowse('FEmusic_liked_videos', cookie, serverBase);
     const liked = collectYtmBrowseTracks(likedJson, [], new Set());
 
-    onProgress(`Đã tìm thấy ${liked.length} bài Liked Music. Đang lấy danh sách Playlist…`);
+    onProgress(`Đã tải ${liked.length} bài Liked Songs. Đang đồng bộ Playlist…`);
     let playlists = [];
     try {
       const plJson = await ytmInnerTubeBrowse('FEmusic_liked_playlists', cookie, serverBase);
@@ -443,7 +531,7 @@
       };
       collectPl(plJson);
       const hydrated = [];
-      for (const pl of playlists.slice(0, 12)) {
+      for (const pl of playlists.slice(0, 15)) {
         onProgress(`Đang đồng bộ playlist “${pl.title}”…`);
         try {
           const j = await ytmInnerTubeBrowse(pl.browseId, cookie, serverBase);
@@ -461,15 +549,24 @@
       playlists = hydrated;
     } catch {}
 
+    let artists = [];
+    try {
+      onProgress('Đang đồng bộ nghệ sĩ trong thư viện YouTube Music…');
+      const artJson = await ytmInnerTubeBrowse('FEmusic_library_corpus_track_artists', cookie, serverBase);
+      artists = extractLibraryArtists(artJson);
+    } catch {}
+
     state.account = {
       signedIn: true,
       mode: 'cookie',
-      name: 'Tài khoản YouTube Music',
-      email: 'Đã kết nối phiên music.youtube.com',
-      avatar: liked[0]?.artwork || ''
+      name: accInfo.name || 'YouTube Music',
+      email: accInfo.email || 'Đã kết nối music.youtube.com',
+      avatar: accInfo.avatar || liked[0]?.artwork || '',
+      cookie
     };
     state.likedTracks = liked;
     state.playlists = playlists;
+    state.artists = artists;
     state.syncedAt = new Date().toISOString();
     saveState();
     return getSummary();
@@ -512,17 +609,17 @@
       } catch {}
     }
 
-    // 3. Web Browser public mirrors (Piped API)
+    // 3. Web Browser public mirrors (Piped + Invidious — works directly on GitHub Pages!)
     if (!tracks.length && listId) {
-      const mirrors = [
+      const pipedMirrors = [
         'https://pipedapi.kavin.rocks',
         'https://pipedapi.adminforge.de',
         'https://api.piped.private.coffee'
       ];
-      for (const base of mirrors) {
+      for (const base of pipedMirrors) {
         try {
           const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), 7000);
+          const tm = setTimeout(() => ctrl.abort(), 6500);
           const res = await fetch(`${base}/playlists/${encodeURIComponent(listId)}`, { signal: ctrl.signal });
           clearTimeout(tm);
           if (!res.ok) continue;
@@ -542,6 +639,34 @@
             break;
           }
         } catch {}
+      }
+      if (!tracks.length) {
+        const invMirrors = [
+          'https://inv.nadeko.net',
+          'https://invidious.nerdvpn.de',
+          'https://yt.artemislena.eu'
+        ];
+        for (const base of invMirrors) {
+          try {
+            const ctrl = new AbortController();
+            const tm = setTimeout(() => ctrl.abort(), 6500);
+            const res = await fetch(`${base}/api/v1/playlists/${encodeURIComponent(listId)}`, { signal: ctrl.signal });
+            clearTimeout(tm);
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (Array.isArray(data.videos) && data.videos.length) {
+              title = data.title || title;
+              tracks = data.videos.map(v => makeYtmTrack({
+                videoId: v.videoId,
+                title: v.title,
+                artist: v.author || 'YouTube Music',
+                seconds: v.lengthSeconds || 0,
+                thumbnail: v.videoThumbnails?.[0]?.url || ''
+              })).filter(t => t.videoId);
+              break;
+            }
+          } catch {}
+        }
       }
     }
 
@@ -707,7 +832,11 @@
     batchCancel = true;
   }
 
-  function signOut() {
+  async function signOut(serverBase = '') {
+    try { await window.Capacitor?.Plugins?.YouTubeMusicAuth?.signOut?.(); } catch {}
+    if (serverBase) {
+      try { await fetch(serverBase + '/api/ytm/logout', { method: 'POST' }); } catch {}
+    }
     state = { ...DEFAULT_STATE, clientId: state.clientId || '' };
     saveState();
   }
@@ -751,6 +880,8 @@
     getSummary,
     getAllTracks,
     setClientId,
+    hasNativeSoraSignIn,
+    signInSoraStyle,
     openYouTubeSignInWindow,
     startGoogleOAuth,
     syncWithAccessToken,

@@ -2111,6 +2111,7 @@ function renderContent() {
         + '<div class="view-actions">'
         + (allYtm.length ? '<button class="primary" data-action="ytm-play-all">' + svg('play') + ' Phát tất cả</button>' : '')
         + (allYtm.length && !sum.batchRunning ? '<button class="outline" data-action="ytm-download-all">' + svg('download') + ' Tải toàn bộ nhạc (' + allYtm.length + ')</button>' : '')
+        + (acc.cookie || acc.token ? '<button class="outline" data-action="ytm-resync">Đồng bộ lại ↻</button>' : '')
         + (sum.batchRunning ? '<button class="outline danger-btn" data-action="ytm-cancel-download">Dừng tải</button>' : '')
         + '</div></section>';
 
@@ -2233,6 +2234,7 @@ function renderContent() {
         + '<div class="view-actions">'
         + (allYtm.length ? '<button class="primary" data-action="ytm-play-all">' + svg('play') + ' Phát tất cả</button>' : '')
         + (allYtm.length && !sum.batchRunning ? '<button class="outline" data-action="ytm-download-all">' + svg('download') + ' Tải toàn bộ nhạc (' + allYtm.length + ')</button>' : '')
+        + (acc.cookie || acc.token ? '<button class="outline" data-action="ytm-resync">Đồng bộ lại ↻</button>' : '')
         + (sum.batchRunning ? '<button class="outline danger-btn" data-action="ytm-cancel-download">Dừng tải</button>' : '')
         + '</div></section>';
 
@@ -2575,7 +2577,7 @@ async function openMobileAppDialog() {
     } catch {}
   } else if (location.protocol.startsWith('http') && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
     lanUrl = location.origin + location.pathname;
-    const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.2.0';
+    const releaseBase = 'https://github.com/duytrungquanaudio-star/jessica-music/releases/download/v2.3.0';
     androidApkLink.href = releaseBase + '/JessicaMusic-Android.apk';
     androidApkLink.hidden = false;
     iosProfileLink.href = releaseBase + '/JessicaMusic-iOS.ipa';
@@ -2683,14 +2685,45 @@ const actions = {
     window.JessicaYTMusic?.openYouTubeSignInWindow?.();
     setYtmStatus('Đã mở cửa sổ Đăng nhập YouTube Music — đăng nhập xong bạn có thể dán Link Playlist, Access Token hoặc Cookie để đồng bộ ngay.');
   },
-  'ytm-oauth-go': () => {
+  'ytm-oauth-go': async () => {
+    const YTM = window.JessicaYTMusic;
+    if (!YTM) return;
+    if (YTM.hasNativeSoraSignIn(spotubeServerBase)) {
+      try {
+        await YTM.signInSoraStyle(spotubeServerBase, msg => setYtmStatus(msg));
+        registerYtmTracks();
+        syncYtmSidebarButton();
+        $('#ytm-dialog')?.close();
+        go('ytmusic');
+        toast('Đã đăng nhập YouTube Music & đồng bộ toàn bộ thư viện thành công!');
+      } catch (e) {
+        setYtmStatus(e.message || 'Không thể đăng nhập YouTube Music.');
+      }
+      return;
+    }
     const cid = $('#ytm-client-id')?.value?.trim() || '';
-    if (cid) window.JessicaYTMusic?.setClientId?.(cid);
-    const r = window.JessicaYTMusic?.startGoogleOAuth?.(cid);
+    if (cid) YTM.setClientId(cid);
+    const r = YTM.startGoogleOAuth(cid);
     if (r?.openedDirectSignIn) {
-      setYtmStatus('Đã mở cửa sổ Google / YouTube Music. Để đồng bộ tự động 1 chạm OAuth, điền Client ID ở mục Cấu hình bên dưới hoặc chuyển sang tab Link Playlist.');
+      setYtmStatus('Trên trình duyệt Web thuần: hãy dùng tab "Link Playlist / Kênh" để tải nhạc ngay lập tức, hoặc mở bằng App Mobile v2.3.0 / App PC để đăng nhập 1 chạm tự động giống Sora.');
     } else {
       setYtmStatus('Đang chờ bạn xác nhận đăng nhập Google trong cửa sổ bật lên…');
+    }
+  },
+  'ytm-resync': async () => {
+    const YTM = window.JessicaYTMusic;
+    const acc = YTM?.getSummary?.().account;
+    if (!YTM || !acc) return;
+    try {
+      toast('Đang đồng bộ lại thư viện YouTube Music…');
+      if (acc.cookie) await YTM.syncWithCookie(acc.cookie, spotubeServerBase, () => {});
+      else if (acc.token) await YTM.syncWithAccessToken(acc.token, () => {});
+      registerYtmTracks();
+      syncYtmSidebarButton();
+      renderContent();
+      toast('Đã cập nhật thư viện YouTube Music mới nhất!');
+    } catch (e) {
+      toast('Đồng bộ lại lỗi: ' + e.message);
     }
   },
   'ytm-sync-token': async () => {
@@ -2739,8 +2772,8 @@ const actions = {
   },
   'ytm-download-all': () => runYtmBatchDownload(),
   'ytm-cancel-download': () => { window.JessicaYTMusic?.cancelBatchDownload?.(); toast('Đang dừng tải hàng loạt…'); },
-  'ytm-signout': () => {
-    window.JessicaYTMusic?.signOut?.();
+  'ytm-signout': async () => {
+    await window.JessicaYTMusic?.signOut?.(spotubeServerBase);
     ytmBatchState = { done: 0, total: 0, failed: 0, label: '' };
     syncYtmSidebarButton();
     renderContent();
