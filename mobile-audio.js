@@ -483,13 +483,17 @@
       if (localUrl) return { ok: true, localUrl, alreadyCached: true };
     }
 
-    const resolved = await resolveStreamUrl(track, '', { forceOnline: true });
-    if (!resolved || !resolved.url) return { ok: false, error: 'no-stream' };
+    let downloadUrl = track.directAudioUrl || '';
+    if (!downloadUrl) {
+      const resolved = await resolveStreamUrl(track, '', { forceOnline: true });
+      downloadUrl = resolved?.url || '';
+    }
+    if (!downloadUrl) return { ok: false, error: 'no-stream' };
 
     await ensureOfflineDir();
     const filePath = `${OFFLINE_DIR}/${safe}.m4a`;
     await http.downloadFile({
-      url: resolved.url,
+      url: downloadUrl,
       filePath,
       fileDirectory: 'DATA',
       headers: {

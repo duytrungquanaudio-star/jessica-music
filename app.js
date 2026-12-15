@@ -366,7 +366,11 @@ function getCloudAudioUrl(id) {
       }
     }
   }
-  return file ? CloudAudio.baseUrl + encodeURIComponent(file) : '';
+  if (!file) return '';
+  if (/^https?:\/\//i.test(file)) return file;
+  const m = /^([a-z0-9_-]+)\/(.+)$/i.exec(file);
+  if (m && CloudAudio?.packs?.[m[1]]) return CloudAudio.packs[m[1]] + encodeURIComponent(m[2]);
+  return CloudAudio.baseUrl + encodeURIComponent(file);
 }
 
 function isTrackReadyOffline(id) {
@@ -2084,6 +2088,72 @@ function renderContent() {
       + '<div><h1 class="view-title">JessicaAI Mixes</h1><p class="view-copy">' + soraTracks.length + ' bài hát thịnh hành tuyển chọn tại JessicaAI Store · Phát file nhạc thuần không quảng cáo</p></div>'
       + '<div class="view-actions"><button class="primary" data-action="play-sora-all">' + svg('play') + ' Phát tất cả</button></div>'
       + '</div>' + trackRows(soraTracks, 'Chưa có bài hát.');
+  } else if (view === 'ytmusic') {
+    const YTM = window.JessicaYTMusic;
+    const sum = YTM ? YTM.getSummary() : { signedIn: false, totalTracks: 0, likedCount: 0, playlistCount: 0, artistCount: 0 };
+    const st = YTM ? YTM.getState() : { likedTracks: [], playlists: [], artists: [] };
+    const allYtm = YTM ? YTM.getAllTracks() : [];
+    const acc = sum.account || {};
+    const batchPct = ytmBatchState.total ? Math.round((ytmBatchState.done / ytmBatchState.total) * 100) : 0;
+
+    markup = '<div class="view-head">'
+      + '<div><h1 class="view-title">YouTube Music</h1><p class="view-copy">Đồng bộ tài khoản YouTube Music, Playlist cá nhân &amp; tải toàn bộ nhạc không quảng cáo về máy</p></div>'
+      + '<div class="view-actions">'
+      + (sum.signedIn ? '<button class="outline" data-action="open-ytm-modal">Thêm Playlist / Tài khoản</button><button class="outline danger-btn" data-action="ytm-signout">Đăng xuất</button>' : '<button class="primary" data-action="open-ytm-modal">Đăng nhập YouTube Music</button>')
+      + '</div></div>';
+
+    if (sum.signedIn) {
+      markup += '<section class="ytm-account-banner">'
+        + '<div class="ytm-account-meta">'
+        + (acc.avatar ? '<img class="ytm-account-avatar" src="' + escapeHTML(acc.avatar) + '" alt="">' : '<span class="ytm-logo-badge" style="width:52px;height:52px;font-size:20px">▶</span>')
+        + '<div><strong style="font-size:18px;display:block">' + escapeHTML(acc.name || 'YouTube Music') + '</strong>'
+        + '<small style="color:var(--muted)">' + escapeHTML(acc.email || 'Đã kết nối') + ' · ' + sum.totalTracks + ' bài hát · ' + sum.playlistCount + ' playlist</small></div></div>'
+        + '<div class="view-actions">'
+        + (allYtm.length ? '<button class="primary" data-action="ytm-play-all">' + svg('play') + ' Phát tất cả</button>' : '')
+        + (allYtm.length && !sum.batchRunning ? '<button class="outline" data-action="ytm-download-all">' + svg('download') + ' Tải toàn bộ nhạc (' + allYtm.length + ')</button>' : '')
+        + (sum.batchRunning ? '<button class="outline danger-btn" data-action="ytm-cancel-download">Dừng tải</button>' : '')
+        + '</div></section>';
+
+      if (sum.batchRunning || ytmBatchState.total > 0) {
+        markup += '<div class="ytm-batch-box">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">'
+          + '<strong>' + escapeHTML(ytmBatchState.label || 'Sẵn sàng tải') + '</strong>'
+          + '<span>' + ytmBatchState.done + '/' + ytmBatchState.total + ' (' + batchPct + '%)</span></div>'
+          + '<div class="ytm-batch-progress-track"><div class="ytm-batch-progress-fill" style="width:' + batchPct + '%"></div></div>'
+          + '</div>';
+      }
+
+      if (st.playlists.length) {
+        markup += '<section class="section">' + sectionHead('Playlist YouTube Music (' + st.playlists.length + ')', '')
+          + '<div class="ytm-pl-grid">'
+          + st.playlists.map(pl => '<button type="button" class="ytm-pl-card" data-action="ytm-play-playlist" data-id="' + escapeHTML(pl.id) + '">'
+            + (pl.thumbnail ? '<img src="' + escapeHTML(pl.thumbnail) + '" alt="">' : '')
+            + '<strong>' + escapeHTML(pl.title) + '</strong>'
+            + '<small style="color:var(--muted)">' + (pl.tracks?.length || 0) + ' bài hát · Bấm để phát</small>'
+            + '</button>').join('')
+          + '</div></section>';
+      }
+
+      if (st.likedTracks.length) {
+        markup += '<section class="section">' + sectionHead('Liked Songs từ YouTube Music (' + st.likedTracks.length + ')', '')
+          + trackRows(st.likedTracks, 'Chưa có bài hát.') + '</section>';
+      } else if (allYtm.length) {
+        markup += '<section class="section">' + sectionHead('Toàn bộ bài hát đã đồng bộ (' + allYtm.length + ')', '')
+          + trackRows(allYtm, 'Chưa có bài hát.') + '</section>';
+      }
+
+      if (st.artists.length) {
+        markup += '<section class="section">' + sectionHead('Nghệ sĩ bạn theo dõi trên YouTube Music', '')
+          + '<div class="artists-grid">'
+          + st.artists.slice(0, 16).map(a => artistCard({ name: a.name, key: normalize(a.name), avatar: a.avatar || 'assets/icon-192.png', verified: true, chartCount: 0, bestRank: 999 })).join('')
+          + '</div></section>';
+      }
+    } else {
+      markup += '<div class="empty" style="padding:36px 24px">'
+        + '<p style="margin-bottom:14px">Bạn chưa đăng nhập YouTube Music. Kết nối tài khoản Google / YouTube Music hoặc dán link Playlist để đồng bộ và tải toàn bộ nhạc về máy!</p>'
+        + '<button type="button" class="primary" data-action="open-ytm-modal">Đăng nhập YouTube Music ngay</button>'
+        + '</div>';
+    }
   } else if (view === 'settings') {
     const cloudCount = Object.keys(CloudAudio?.files || {}).length + tracks.length;
     markup = window.JessicaThemeStudio ? window.JessicaThemeStudio.renderSettingsView(cloudCount) : '<div class="empty">Multi-Theme Studio đang tải…</div>';
@@ -2140,6 +2210,72 @@ function renderContent() {
       + '<div><h1 class="view-title">JessicaAI Mixes</h1><p class="view-copy">' + soraTracks.length + ' bài hát thịnh hành tuyển chọn tại JessicaAI Store · Phát file nhạc thuần không quảng cáo</p></div>'
       + '<div class="view-actions"><button class="primary" data-action="play-sora-all">' + svg('play') + ' Phát tất cả</button></div>'
       + '</div>' + trackRows(soraTracks, 'Chưa có bài hát.');
+  } else if (view === 'ytmusic') {
+    const YTM = window.JessicaYTMusic;
+    const sum = YTM ? YTM.getSummary() : { signedIn: false, totalTracks: 0, likedCount: 0, playlistCount: 0, artistCount: 0 };
+    const st = YTM ? YTM.getState() : { likedTracks: [], playlists: [], artists: [] };
+    const allYtm = YTM ? YTM.getAllTracks() : [];
+    const acc = sum.account || {};
+    const batchPct = ytmBatchState.total ? Math.round((ytmBatchState.done / ytmBatchState.total) * 100) : 0;
+
+    markup = '<div class="view-head">'
+      + '<div><h1 class="view-title">YouTube Music</h1><p class="view-copy">Đồng bộ tài khoản YouTube Music, Playlist cá nhân &amp; tải toàn bộ nhạc không quảng cáo về máy</p></div>'
+      + '<div class="view-actions">'
+      + (sum.signedIn ? '<button class="outline" data-action="open-ytm-modal">Thêm Playlist / Tài khoản</button><button class="outline danger-btn" data-action="ytm-signout">Đăng xuất</button>' : '<button class="primary" data-action="open-ytm-modal">Đăng nhập YouTube Music</button>')
+      + '</div></div>';
+
+    if (sum.signedIn) {
+      markup += '<section class="ytm-account-banner">'
+        + '<div class="ytm-account-meta">'
+        + (acc.avatar ? '<img class="ytm-account-avatar" src="' + escapeHTML(acc.avatar) + '" alt="">' : '<span class="ytm-logo-badge" style="width:52px;height:52px;font-size:20px">▶</span>')
+        + '<div><strong style="font-size:18px;display:block">' + escapeHTML(acc.name || 'YouTube Music') + '</strong>'
+        + '<small style="color:var(--muted)">' + escapeHTML(acc.email || 'Đã kết nối') + ' · ' + sum.totalTracks + ' bài hát · ' + sum.playlistCount + ' playlist</small></div></div>'
+        + '<div class="view-actions">'
+        + (allYtm.length ? '<button class="primary" data-action="ytm-play-all">' + svg('play') + ' Phát tất cả</button>' : '')
+        + (allYtm.length && !sum.batchRunning ? '<button class="outline" data-action="ytm-download-all">' + svg('download') + ' Tải toàn bộ nhạc (' + allYtm.length + ')</button>' : '')
+        + (sum.batchRunning ? '<button class="outline danger-btn" data-action="ytm-cancel-download">Dừng tải</button>' : '')
+        + '</div></section>';
+
+      if (sum.batchRunning || ytmBatchState.total > 0) {
+        markup += '<div class="ytm-batch-box">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">'
+          + '<strong>' + escapeHTML(ytmBatchState.label || 'Sẵn sàng tải') + '</strong>'
+          + '<span>' + ytmBatchState.done + '/' + ytmBatchState.total + ' (' + batchPct + '%)</span></div>'
+          + '<div class="ytm-batch-progress-track"><div class="ytm-batch-progress-fill" style="width:' + batchPct + '%"></div></div>'
+          + '</div>';
+      }
+
+      if (st.playlists.length) {
+        markup += '<section class="section">' + sectionHead('Playlist YouTube Music (' + st.playlists.length + ')', '')
+          + '<div class="ytm-pl-grid">'
+          + st.playlists.map(pl => '<button type="button" class="ytm-pl-card" data-action="ytm-play-playlist" data-id="' + escapeHTML(pl.id) + '">'
+            + (pl.thumbnail ? '<img src="' + escapeHTML(pl.thumbnail) + '" alt="">' : '')
+            + '<strong>' + escapeHTML(pl.title) + '</strong>'
+            + '<small style="color:var(--muted)">' + (pl.tracks?.length || 0) + ' bài hát · Bấm để phát</small>'
+            + '</button>').join('')
+          + '</div></section>';
+      }
+
+      if (st.likedTracks.length) {
+        markup += '<section class="section">' + sectionHead('Liked Songs từ YouTube Music (' + st.likedTracks.length + ')', '')
+          + trackRows(st.likedTracks, 'Chưa có bài hát.') + '</section>';
+      } else if (allYtm.length) {
+        markup += '<section class="section">' + sectionHead('Toàn bộ bài hát đã đồng bộ (' + allYtm.length + ')', '')
+          + trackRows(allYtm, 'Chưa có bài hát.') + '</section>';
+      }
+
+      if (st.artists.length) {
+        markup += '<section class="section">' + sectionHead('Nghệ sĩ bạn theo dõi trên YouTube Music', '')
+          + '<div class="artists-grid">'
+          + st.artists.slice(0, 16).map(a => artistCard({ name: a.name, key: normalize(a.name), avatar: a.avatar || 'assets/icon-192.png', verified: true, chartCount: 0, bestRank: 999 })).join('')
+          + '</div></section>';
+      }
+    } else {
+      markup += '<div class="empty" style="padding:36px 24px">'
+        + '<p style="margin-bottom:14px">Bạn chưa đăng nhập YouTube Music. Kết nối tài khoản Google / YouTube Music hoặc dán link Playlist để đồng bộ và tải toàn bộ nhạc về máy!</p>'
+        + '<button type="button" class="primary" data-action="open-ytm-modal">Đăng nhập YouTube Music ngay</button>'
+        + '</div>';
+    }
   } else if (view === 'settings') {
     window.JessicaThemeStudio?.mountSettingsView();
   } else if (view === 'chart') {
@@ -2535,6 +2671,81 @@ const actions = {
   'play-sora-all': () => { const ids = soraTracks.map(t => t.id); if (ids.length) start(ids); },
   'play-discover-all': () => { const ids = discoverTracks.map(t => t.id); if (ids.length) start(ids); },
   'shuffle-discover': () => { if (discoverTracks.length) { discoverOffset = (discoverOffset + 8) % discoverTracks.length; renderContent(); } },
+  'open-ytm': () => {
+    const sum = window.JessicaYTMusic?.getSummary?.();
+    if (sum?.signedIn) go('ytmusic');
+    else openYtmDialog();
+  },
+  'open-ytm-modal': () => openYtmDialog(),
+  'close-ytm': () => $('#ytm-dialog')?.close(),
+  'ytm-tab': tab => switchYtmTab(tab),
+  'ytm-open-signin': () => {
+    window.JessicaYTMusic?.openYouTubeSignInWindow?.();
+    setYtmStatus('Đã mở cửa sổ Đăng nhập YouTube Music — đăng nhập xong bạn có thể dán Link Playlist, Access Token hoặc Cookie để đồng bộ ngay.');
+  },
+  'ytm-oauth-go': () => {
+    const cid = $('#ytm-client-id')?.value?.trim() || '';
+    if (cid) window.JessicaYTMusic?.setClientId?.(cid);
+    const r = window.JessicaYTMusic?.startGoogleOAuth?.(cid);
+    if (r?.openedDirectSignIn) {
+      setYtmStatus('Đã mở cửa sổ Google / YouTube Music. Để đồng bộ tự động 1 chạm OAuth, điền Client ID ở mục Cấu hình bên dưới hoặc chuyển sang tab Link Playlist.');
+    } else {
+      setYtmStatus('Đang chờ bạn xác nhận đăng nhập Google trong cửa sổ bật lên…');
+    }
+  },
+  'ytm-sync-token': async () => {
+    const tok = $('#ytm-token-input')?.value?.trim() || '';
+    if (!tok) { setYtmStatus('Hãy dán Google OAuth Access Token trước.'); return; }
+    try {
+      await window.JessicaYTMusic.syncWithAccessToken(tok, msg => setYtmStatus(msg));
+      registerYtmTracks();
+      syncYtmSidebarButton();
+      $('#ytm-dialog')?.close();
+      go('ytmusic');
+      toast('Đã đồng bộ tài khoản YouTube Music thành công!');
+    } catch (e) { setYtmStatus('Lỗi: ' + e.message); }
+  },
+  'ytm-import-playlist': async () => {
+    const url = $('#ytm-playlist-url')?.value?.trim() || '';
+    if (!url) { setYtmStatus('Hãy dán link Playlist hoặc Kênh YouTube Music.'); return; }
+    try {
+      const res = await window.JessicaYTMusic.importPlaylistUrl(url, spotubeServerBase, msg => setYtmStatus(msg));
+      registerYtmTracks();
+      syncYtmSidebarButton();
+      $('#ytm-dialog')?.close();
+      go('ytmusic');
+      toast(`Đã tải ${res.playlist.tracks.length} bài từ “${res.playlist.title}”!`);
+    } catch (e) { setYtmStatus('Lỗi: ' + e.message); }
+  },
+  'ytm-sync-cookie': async () => {
+    const cookie = $('#ytm-cookie-input')?.value?.trim() || '';
+    if (!cookie) { setYtmStatus('Hãy dán Cookie phiên music.youtube.com.'); return; }
+    try {
+      await window.JessicaYTMusic.syncWithCookie(cookie, spotubeServerBase, msg => setYtmStatus(msg));
+      registerYtmTracks();
+      syncYtmSidebarButton();
+      $('#ytm-dialog')?.close();
+      go('ytmusic');
+      toast('Đã đồng bộ thư viện YouTube Music qua phiên đăng nhập!');
+    } catch (e) { setYtmStatus('Lỗi: ' + e.message); }
+  },
+  'ytm-play-all': () => {
+    const list = window.JessicaYTMusic?.getAllTracks?.() || [];
+    if (list.length) { list.forEach(registerTrack); start(list.map(t => t.id)); }
+  },
+  'ytm-play-playlist': id => {
+    const pl = window.JessicaYTMusic?.getState?.().playlists?.find(p => p.id === id);
+    if (pl?.tracks?.length) { pl.tracks.forEach(registerTrack); start(pl.tracks.map(t => t.id)); }
+  },
+  'ytm-download-all': () => runYtmBatchDownload(),
+  'ytm-cancel-download': () => { window.JessicaYTMusic?.cancelBatchDownload?.(); toast('Đang dừng tải hàng loạt…'); },
+  'ytm-signout': () => {
+    window.JessicaYTMusic?.signOut?.();
+    ytmBatchState = { done: 0, total: 0, failed: 0, label: '' };
+    syncYtmSidebarButton();
+    renderContent();
+    toast('Đã đăng xuất YouTube Music.');
+  },
   'chart-filter': f => { chartFilter = f; renderContent(); },
   'chart-start': () => start(chartTracks.map(t => t.id)),
   'cache-chart-all': () => startBatchCache(chartTracks, 'Top 100 Việt Nam'),
@@ -2774,7 +2985,139 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+// YouTube Music Sign-In & Batch Download Helpers
+let ytmBatchState = { done: 0, total: 0, failed: 0, label: '' };
+
+function setYtmStatus(msg) {
+  const el = $('#ytm-dialog-status');
+  if (el) el.textContent = msg || '';
+}
+
+function switchYtmTab(tab = 'google') {
+  document.querySelectorAll('.ytm-tab').forEach(b => b.classList.toggle('active', b.dataset.id === tab));
+  ['google', 'playlist', 'cookie'].forEach(k => {
+    const pane = $('#ytm-pane-' + k);
+    if (pane) pane.hidden = k !== tab;
+  });
+}
+
+function openYtmDialog() {
+  const dlg = $('#ytm-dialog');
+  if (!dlg) return;
+  const cidInput = $('#ytm-client-id');
+  if (cidInput && window.JessicaYTMusic) cidInput.value = window.JessicaYTMusic.getSummary().clientId || '';
+  setYtmStatus('');
+  switchYtmTab('google');
+  if (!dlg.open) dlg.showModal();
+}
+
+function syncYtmSidebarButton() {
+  const btn = $('#ytm-sidebar-btn');
+  const label = $('#ytm-sidebar-label');
+  if (!btn || !label || !window.JessicaYTMusic) return;
+  const sum = window.JessicaYTMusic.getSummary();
+  btn.classList.toggle('connected', sum.signedIn);
+  if (sum.signedIn) {
+    const shortName = sum.account?.name || 'YouTube Music';
+    label.textContent = sum.totalTracks ? `${shortName} (${sum.totalTracks})` : shortName;
+  } else {
+    label.textContent = 'Đăng nhập YouTube Music';
+  }
+}
+
+function registerYtmTracks() {
+  if (!window.JessicaYTMusic) return;
+  window.JessicaYTMusic.getAllTracks().forEach(registerTrack);
+}
+
+async function saveWebOfflineBlob(track, blob) {
+  const db = await mediaDatabase;
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('tracks', 'readwrite');
+    tx.objectStore('tracks').put({ id: track.id, audio: blob });
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  localMedia.set(track.id, { ...(localMedia.get(track.id) || {}), audio: blob });
+}
+
+async function runYtmBatchDownload(customTracks) {
+  if (!window.JessicaYTMusic) return;
+  const targetTracks = Array.isArray(customTracks) && customTracks.length ? customTracks : window.JessicaYTMusic.getAllTracks();
+  if (!targetTracks.length) { toast('Chưa có bài hát nào trong thư viện YouTube Music để tải.'); return; }
+  ytmBatchState = { done: 0, total: targetTracks.length, failed: 0, label: 'Đang chuẩn bị tải toàn bộ nhạc…' };
+  if (view === 'ytmusic') renderContent();
+  toast(`Bắt đầu tải ${targetTracks.length} bài hát từ YouTube Music…`);
+
+  const result = await window.JessicaYTMusic.batchDownloadAll(targetTracks, {
+    serverBase: spotubeServerBase,
+    getCloudUrl: t => getCloudAudioUrl(t),
+    saveWebOfflineBlob,
+    isAlreadyOffline: id => isTrackReadyOffline(id),
+    onProgress: p => {
+      ytmBatchState = {
+        done: p.done,
+        total: p.total,
+        failed: p.failed,
+        label: `Đang tải (${p.index}/${p.total}): ${p.title}`
+      };
+      if (view === 'ytmusic') renderContent();
+    }
+  });
+
+  ytmBatchState = {
+    done: result.done || 0,
+    total: result.total || 0,
+    failed: result.failed || 0,
+    label: result.cancelled
+      ? `Đã tạm dừng tải (${result.done}/${result.total} bài)`
+      : `Hoàn tất tải ${result.done}/${result.total} bài${result.failed ? ` (${result.failed} bài cần PC/App để trích trực tiếp)` : ' — sẵn sàng nghe Offline!'}`
+  };
+  if (view === 'ytmusic') renderContent();
+  toast(ytmBatchState.label);
+}
+
+$('#ytm-takeout-file')?.addEventListener('change', async ev => {
+  const file = ev.target.files?.[0];
+  if (!file || !window.JessicaYTMusic) return;
+  try {
+    setYtmStatus('Đang đọc file ' + file.name + '…');
+    const text = await file.text();
+    const res = await window.JessicaYTMusic.importTakeoutText(file.name, text);
+    registerYtmTracks();
+    syncYtmSidebarButton();
+    $('#ytm-dialog')?.close();
+    go('ytmusic');
+    toast(`Đã nhập ${res.playlist.tracks.length} bài từ ${file.name}!`);
+  } catch (e) {
+    setYtmStatus('Lỗi đọc file: ' + e.message);
+  }
+  ev.target.value = '';
+});
+
+window.addEventListener('jessica:ytm-token-received', async ev => {
+  const token = ev.detail?.token;
+  if (!token || !window.JessicaYTMusic) return;
+  try {
+    setYtmStatus('Đã nhận xác thực Google — đang đồng bộ toàn bộ nhạc YouTube Music…');
+    await window.JessicaYTMusic.syncWithAccessToken(token, msg => setYtmStatus(msg));
+    registerYtmTracks();
+    syncYtmSidebarButton();
+    $('#ytm-dialog')?.close();
+    go('ytmusic');
+    toast('Đã đăng nhập & đồng bộ toàn bộ YouTube Music thành công!');
+  } catch (e) {
+    setYtmStatus('Lỗi đồng bộ YouTube Music: ' + e.message);
+  }
+});
+
 // Boot sequence
+registerYtmTracks();
+syncYtmSidebarButton();
+const oauthRedirectToken = window.JessicaYTMusic?.checkOAuthHashRedirect?.();
+if (oauthRedirectToken) {
+  window.dispatchEvent(new CustomEvent('jessica:ytm-token-received', { detail: { token: oauthRedirectToken } }));
+}
 document.querySelectorAll('[data-icon]').forEach(node => node.innerHTML = svg(node.dataset.icon));
 document.querySelectorAll('[data-action="auto-next"]').forEach(node => node.setAttribute('aria-pressed', String(autoAdvance)));
 if (window.JessicaThemeStudio) {
@@ -2802,7 +3145,7 @@ const initialArtist = params.get('artist');
 const initialView = params.get('view');
 if (initialArtist) openArtistProfile(initialArtist);
 else if (params.get('fs') === '1') go('now', false);
-else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings', 'sora-mixes', 'discover-new'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
+else go(initialView && (['now', 'home', 'chart', 'artists', 'search', 'library', 'liked', 'recent', 'local-files', 'downloads', 'stats', 'settings', 'sora-mixes', 'discover-new', 'ytmusic'].includes(initialView) || collection(initialView)) ? initialView : 'home', false);
 restoreMedia();
 
 $('#android-apk-link')?.addEventListener('click', () => trackMusicPing({ event_type: 'music_download', target: 'android_apk', item: 'JessicaMusic-Android.apk' }));

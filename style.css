@@ -2508,3 +2508,236 @@ body.is-native-app #mobile-dialog .dialog-sub { display: none; }
     transform: none;
   }
 }
+
+
+/* =========================================================
+   YouTube Music Sign-In & Library Sync (Sora-style)
+   ========================================================= */
+.ytm-sidebar-btn {
+  width: 100%;
+  justify-content: flex-start;
+  cursor: pointer;
+  border: 1px solid rgba(255, 68, 92, 0.28);
+  background: rgba(255, 45, 76, 0.08);
+  color: var(--ink);
+  font-weight: 600;
+  transition: background 180ms ease, border-color 180ms ease, transform 150ms ease;
+}
+.ytm-sidebar-btn:hover {
+  background: rgba(255, 45, 76, 0.16);
+  border-color: rgba(255, 75, 100, 0.55);
+}
+.ytm-sidebar-btn.connected {
+  border-color: rgba(56, 214, 134, 0.34);
+  background: rgba(56, 214, 134, 0.1);
+}
+.ytm-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3b5c;
+  box-shadow: 0 0 8px rgba(255, 59, 92, 0.7);
+  flex-shrink: 0;
+}
+.ytm-sidebar-btn.connected .ytm-dot {
+  background: #38d686;
+  box-shadow: 0 0 8px rgba(56, 214, 134, 0.7);
+}
+.ytm-sidebar-btn span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ytm-dialog {
+  width: min(500px, calc(100vw - 24px));
+  background: #10131a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 20px 22px;
+  color: var(--ink);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+}
+.ytm-dialog-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ytm-logo-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ff0033;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  box-shadow: 0 0 14px rgba(255, 0, 51, 0.45);
+}
+.ytm-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 16px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+}
+.ytm-tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.ytm-tab.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+.ytm-google-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 14px;
+}
+.ytm-g-icon { flex-shrink: 0; margin-top: 2px; }
+.ytm-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ytm-google-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 16px !important;
+  font-weight: 700;
+}
+.ytm-advanced {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.ytm-advanced summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ytm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ytm-field input[type="text"],
+.ytm-field input[type="url"],
+.ytm-field input[type="password"] {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.32);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.ytm-inline-row {
+  display: flex;
+  gap: 8px;
+}
+.ytm-inline-row input { flex: 1; }
+.ytm-status {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--accent, #8be9fd);
+  min-height: 18px;
+}
+.ytm-account-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 20, 60, 0.16), rgba(20, 24, 36, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 20px;
+}
+.ytm-account-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ytm-account-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 68, 92, 0.65);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ytm-batch-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(18, 22, 32, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 18px;
+}
+.ytm-batch-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.ytm-batch-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff3b5c, #ff8f5c);
+  transition: width 220ms ease;
+}
+.ytm-pl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.ytm-pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ytm-pl-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.ytm-pl-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+}

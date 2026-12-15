@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=22">
   <script src="chart.js?v=10" defer></script>
   <script src="sora-catalog.js?v=10" defer></script>
   <script src="discover-catalog.js?v=21" defer></script>
@@ -25,9 +25,10 @@
   <script src="themes-data.js?v=19" defer></script>
   <script src="ota-sync.js?v=20" defer></script>
   <script src="theme-studio.js?v=19" defer></script>
-  <script src="mobile-audio.js?v=19" defer></script>
+  <script src="mobile-audio.js?v=22" defer></script>
+  <script src="ytmusic.js?v=22" defer></script>
   <script src="spotube.js?v=10" defer></script>
-  <script src="app.js?v=21" defer></script>
+  <script src="app.js?v=22" defer></script>
 </head>
 <body>
   <div id="theme-wallpaper-layer" class="theme-wallpaper-layer" aria-hidden="true">
@@ -111,6 +112,10 @@
           <span>JessicaAI Store</span>
           <span class="ext-ic" data-icon="external"></span>
         </a>
+        <button class="sidebar-pill-link ytm-sidebar-btn" id="ytm-sidebar-btn" type="button" data-action="open-ytm">
+          <span class="ytm-dot" id="ytm-sidebar-dot" aria-hidden="true"></span>
+          <span id="ytm-sidebar-label">Đăng nhập YouTube Music</span>
+        </button>
         <button class="sidebar-setting-btn" type="button" data-view="settings">
           <span data-icon="sliders"></span>
           <span>Settings &amp; Themes</span>
@@ -319,6 +324,86 @@
     <div id="windows-download" class="dialog-footer-actions" style="margin-top:14px" hidden>
       <a class="primary mobile-install-btn" style="margin-top:0" href="JessicaMusic-PC.zip" download="JessicaMusic-PC.zip"><span data-icon="download"></span> Tải bộ cài cho Máy tính Windows (.zip)</a>
     </div>
+  </dialog>
+
+  <!-- YouTube Music Sign-In & Library Sync Dialog (Sora-style Google Sign-In) -->
+  <dialog id="ytm-dialog" class="ytm-dialog" aria-labelledby="ytm-dialog-title">
+    <div class="panel-heading">
+      <div class="ytm-dialog-brand">
+        <span class="ytm-logo-badge" aria-hidden="true">▶</span>
+        <h2 id="ytm-dialog-title">Đăng nhập YouTube Music</h2>
+      </div>
+      <button class="icon-button" type="button" data-action="close-ytm" aria-label="Đóng" data-icon="close"></button>
+    </div>
+
+    <div class="ytm-tabs" role="tablist">
+      <button type="button" class="ytm-tab active" data-action="ytm-tab" data-id="google">Đăng nhập Google</button>
+      <button type="button" class="ytm-tab" data-action="ytm-tab" data-id="playlist">Link Playlist / Kênh</button>
+      <button type="button" class="ytm-tab" data-action="ytm-tab" data-id="cookie">Cookie / Takeout</button>
+    </div>
+
+    <div id="ytm-pane-google" class="ytm-pane">
+      <div class="ytm-google-hero">
+        <svg class="ytm-g-icon" viewBox="0 0 24 24" width="38" height="38" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <div>
+          <strong>Sign in to continue to YouTube Music</strong>
+          <p class="dialog-sub" style="margin:4px 0 0">Đồng bộ toàn bộ Liked Songs, Playlist cá nhân, nghệ sĩ theo dõi và tải toàn bộ nhạc không quảng cáo về máy.</p>
+        </div>
+      </div>
+
+      <div class="ytm-action-stack">
+        <button type="button" class="primary ytm-google-btn" data-action="ytm-oauth-go">Tiếp tục với tài khoản Google / YouTube Music</button>
+        <button type="button" class="outline" data-action="ytm-open-signin">Mở cửa sổ đăng nhập YouTube Music trực tiếp ↗</button>
+      </div>
+
+      <details class="ytm-advanced">
+        <summary>Cấu hình OAuth Client ID hoặc dán Access Token Google</summary>
+        <label class="ytm-field">
+          <span>Google OAuth Client ID (YouTube Data API v3)</span>
+          <input id="ytm-client-id" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
+        </label>
+        <label class="ytm-field">
+          <span>Hoặc dán trực tiếp Google OAuth Access Token</span>
+          <div class="ytm-inline-row">
+            <input id="ytm-token-input" type="password" placeholder="ya29.a0..." autocomplete="off">
+            <button type="button" class="outline" data-action="ytm-sync-token">Đồng bộ</button>
+          </div>
+        </label>
+      </details>
+    </div>
+
+    <div id="ytm-pane-playlist" class="ytm-pane" hidden>
+      <p class="dialog-sub">Dán bất kỳ link Playlist hoặc Kênh YouTube Music nào để tải toàn bộ danh sách bài hát vào thư viện và tải offline không cần cấu hình OAuth.</p>
+      <label class="ytm-field">
+        <span>Link Playlist / Kênh YouTube Music</span>
+        <div class="ytm-inline-row">
+          <input id="ytm-playlist-url" type="url" placeholder="https://music.youtube.com/playlist?list=..." autocomplete="off">
+          <button type="button" class="primary" data-action="ytm-import-playlist">Tải danh sách</button>
+        </div>
+      </label>
+    </div>
+
+    <div id="ytm-pane-cookie" class="ytm-pane" hidden>
+      <p class="dialog-sub">Kết nối phiên <b>music.youtube.com</b> bằng Cookie (SAPISID) trên App Mobile / PC, hoặc nhập trực tiếp file <b>.csv / .json</b> từ Google Takeout.</p>
+      <label class="ytm-field">
+        <span>Cookie phiên music.youtube.com (chứa SAPISID)</span>
+        <div class="ytm-inline-row">
+          <input id="ytm-cookie-input" type="password" placeholder="SAPISID=...; __Secure-3PAPISID=..." autocomplete="off">
+          <button type="button" class="outline" data-action="ytm-sync-cookie">Kết nối</button>
+        </div>
+      </label>
+      <label class="ytm-field" style="margin-top:10px">
+        <span>Hoặc chọn file Google Takeout YouTube Music (.csv / .json)</span>
+        <input id="ytm-takeout-file" type="file" accept=".csv,.json,text/csv,application/json">
+      </label>
+    </div>
+
+    <p id="ytm-dialog-status" class="ytm-status" aria-live="polite"></p>
   </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
