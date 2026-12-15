@@ -341,7 +341,7 @@ if (CloudAudio?.files) {
     if (!file) return;
     const tk = normalize(Spotube.cleanTitle(t.title));
     if (!tk) return;
-    const parts = Spotube.splitArtistNames(t.artist || '');
+    const parts = Spotube.splitArtists(t.artist || '');
     for (const p of (parts.length ? parts : [t.artist || ''])) {
       const ak = normalize(p);
       if (ak && !cloudByMeta.has(tk + '|' + ak)) cloudByMeta.set(tk + '|' + ak, file);
@@ -359,7 +359,7 @@ function getCloudAudioUrl(id) {
     const tr = typeof id === 'object' ? id : getTrack(id);
     if (tr?.title) {
       const tk = normalize(Spotube.cleanTitle(tr.title));
-      const parts = Spotube.splitArtistNames(tr.artist || '');
+      const parts = Spotube.splitArtists(tr.artist || '');
       for (const p of (parts.length ? parts : [tr.artist || ''])) {
         const hit = cloudByMeta.get(tk + '|' + normalize(p));
         if (hit) { file = hit; break; }
@@ -2185,7 +2185,7 @@ async function openArtistProfile(artistName, artistId = '') {
   const key = normalize(cleanName);
   const dirEntry = artistDirectoryByKey.get(key);
   const hasArtistMatch = (artistField, targetKey) => {
-    const parts = Spotube.splitArtistNames(artistField || '').map(normalize);
+    const parts = Spotube.splitArtists(artistField || '').map(normalize);
     if (parts.includes(targetKey)) return true;
     return targetKey.length >= 4 && normalize(artistField).includes(targetKey);
   };

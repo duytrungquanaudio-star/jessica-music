@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = 'jessica_ota_snapshot_v1';
-  const BUNDLED_VERSION = 19;
+  const BUNDLED_VERSION = 20;
   const BASE_URL = 'https://duytrungquanaudio-star.github.io/jessica-music/';
 
   function isNativeApp() {
