@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jessica-music-shell-v18';
+const CACHE_NAME = 'jessica-music-shell-v19';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   './artists-catalog.js',
   './audio-manifest.js',
   './themes-data.js',
+  './ota-sync.js',
   './theme-studio.js',
   './mobile-audio.js',
   './spotube.js',

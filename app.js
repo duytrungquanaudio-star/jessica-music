@@ -155,8 +155,9 @@ const artistDirectoryByKey = new Map(directoryArtists.map(a => [a.key, a]));
 let discoverOffset = 0;
 function getHomeFeaturedArtists(limit = 16) {
   const starOrder = [
-    'jessica studio', 'son tung m-tp', 'den', 'vu.', 'hoa minzy', 'ha anh tuan', 'my tam', 'phan manh quynh',
-    'grey d', 'hieuthuhai', 'soobin', 'rpt mck', 'quoc thien', 'quan a.p', 'chillies', 'rose',
+    'jessica studio', 'pc', 'son tung m-tp', 'den', 'vu.', 'hoa minzy', 'duong domic', 'rhyder',
+    'grey d', 'hieuthuhai', 'soobin', 'rpt mck', 'quoc thien', 'quan a.p', 'binz', 'hoang dung',
+    'ha anh tuan', 'my tam', 'phan manh quynh', 'chillies', 'rose', 'captain boy', 'mono', 'jennie',
     'bui anh tuan', 'duc phuc', 'erik', 'van mai huong', 'bich phuong', 'amee', 'tang duy tan',
     'quang hung masterd', 'dangrangto', 'truc nhan', 'osad', 'taylor swift', 'billie eilish', 'charlie puth'
   ];
@@ -333,9 +334,38 @@ const collection = id => collections.find(item => item.id === id) || playlists.f
 const MobileAudio = window.JessicaMobileAudio || null;
 const isNativeMobileApp = Boolean(MobileAudio?.isNative?.());
 const CloudAudio = window.JESSICA_CLOUD_AUDIO || null;
+const cloudByMeta = new Map();
+if (CloudAudio?.files) {
+  const indexTrackCloud = t => {
+    const file = CloudAudio.files[t.id];
+    if (!file) return;
+    const tk = normalize(Spotube.cleanTitle(t.title));
+    if (!tk) return;
+    const parts = Spotube.splitArtistNames(t.artist || '');
+    for (const p of (parts.length ? parts : [t.artist || ''])) {
+      const ak = normalize(p);
+      if (ak && !cloudByMeta.has(tk + '|' + ak)) cloudByMeta.set(tk + '|' + ak, file);
+    }
+  };
+  chartTracks.forEach(indexTrackCloud);
+  soraTracks.forEach(indexTrackCloud);
+  discoverTracks.forEach(indexTrackCloud);
+  artistPackTracks.forEach(indexTrackCloud);
+}
 
 function getCloudAudioUrl(id) {
-  const file = CloudAudio?.files?.[id];
+  let file = CloudAudio?.files?.[id];
+  if (!file && CloudAudio?.files) {
+    const tr = typeof id === 'object' ? id : getTrack(id);
+    if (tr?.title) {
+      const tk = normalize(Spotube.cleanTitle(tr.title));
+      const parts = Spotube.splitArtistNames(tr.artist || '');
+      for (const p of (parts.length ? parts : [tr.artist || ''])) {
+        const hit = cloudByMeta.get(tk + '|' + normalize(p));
+        if (hit) { file = hit; break; }
+      }
+    }
+  }
   return file ? CloudAudio.baseUrl + encodeURIComponent(file) : '';
 }
 
@@ -922,6 +952,19 @@ async function loadTrack(id, autoplay = true, preferredSource = null) {
 
   // Standalone Native iOS/Android 5G & Offline Audio Engine (Zero PC required!)
   if (isNativeMobileApp && preferredSource !== 'youtube-mv') {
+    if (MobileAudio?.hasOfflineTrack?.(track.id)) {
+      const offlineStream = await MobileAudio.resolveStreamUrl(track);
+      if (seq !== loadSequence) return;
+      if (offlineStream?.url) {
+        playNativeAudio(offlineStream.url, 'local', true);
+        return;
+      }
+    }
+    const cloudUrl = getCloudAudioUrl(track.id);
+    if (cloudUrl) {
+      playNativeAudio(cloudUrl, 'mp3', true);
+      return;
+    }
     if (!isTrackReadyOffline(track.id) && !MobileAudio?.hasCachedStream?.(track.id)) {
       document.body.classList.add('is-loading');
       toast('Đang tải nhanh “' + track.title + '”…');
@@ -1984,6 +2027,7 @@ function renderContent() {
     const query = normalize(raw);
     const results = tracks.filter(t => normalize(t.title + ' ' + t.artist + ' ' + t.genre).includes(query));
     const discoverResults = discoverTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
+    const artistPackResults = artistPackTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const soraResults = soraTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const chartResults = chartTracks.filter(t => normalize(t.title + ' ' + t.artist).includes(query));
     const localArtists = query ? directoryArtists.filter(a => normalize(a.name).includes(query)).slice(0, 6) : [];
@@ -1994,12 +2038,13 @@ function renderContent() {
     markup = '<div class="view-head"><div><h1 class="view-title">Search</h1><p class="view-copy">' + (raw ? 'Kết quả cho “' + escapeHTML(raw) + '”' : 'Tìm bất kỳ bài hát, nghệ sĩ hay album nào trên thế giới.') + '</p></div></div>';
     if (onlineSearchState.loading) markup += '<div class="loading-banner"><span class="spinner"></span><span>Đang tìm kiếm trực tuyến…</span></div>';
     if (combinedArtists.length) markup += '<section class="section">' + sectionHead('Artists', '') + '<div class="artists-grid">' + combinedArtists.slice(0, 6).map(artistCard).join('') + '</div></section>';
-    if (discoverResults.length) markup += '<section class="section">' + sectionHead('Khám phá bài hát mới', '') + trackRows(discoverResults, '') + '</section>';
+    if (artistPackResults.length) markup += '<section class="section">' + sectionHead('Thư viện Nghệ sĩ · Full Audio', '') + trackRows(artistPackResults.slice(0, 20), '') + '</section>';
+    if (discoverResults.length) markup += '<section class="section">' + sectionHead('Khám phá bài hát mới', '') + trackRows(discoverResults.slice(0, 20), '') + '</section>';
     if (soraResults.length) markup += '<section class="section">' + sectionHead('JessicaAI Mixes', '') + trackRows(soraResults, '') + '</section>';
     if (onlineSearchState.tracks.length) markup += '<section class="section">' + sectionHead('Bài hát trực tuyến', '') + trackRows(onlineSearchState.tracks, '') + '</section>';
     if (chartResults.length) markup += '<section class="section">' + sectionHead('Top 100 Việt Nam', '') + chartRows(chartResults) + '</section>';
     if (results.length) markup += '<section class="section">' + sectionHead('Jessica Studio', '') + trackRows(results) + '</section>';
-    if (!onlineSearchState.loading && !results.length && !discoverResults.length && !soraResults.length && !chartResults.length && !onlineSearchState.tracks.length && !combinedArtists.length) {
+    if (!onlineSearchState.loading && !results.length && !artistPackResults.length && !discoverResults.length && !soraResults.length && !chartResults.length && !onlineSearchState.tracks.length && !combinedArtists.length) {
       markup += '<div class="empty">Không tìm thấy kết quả phù hợp.</div>';
     }
   } else if (view === 'library') {
@@ -2139,8 +2184,13 @@ async function openArtistProfile(artistName, artistId = '') {
   if (!cleanName) return;
   const key = normalize(cleanName);
   const dirEntry = artistDirectoryByKey.get(key);
-  const localChartTracks = [...chartTracks, ...soraTracks, ...discoverTracks, ...artistPackTracks].filter(t => normalize(t.artist).includes(key));
-  const localStudioTracks = tracks.filter(t => normalize(t.artist).includes(key));
+  const hasArtistMatch = (artistField, targetKey) => {
+    const parts = Spotube.splitArtistNames(artistField || '').map(normalize);
+    if (parts.includes(targetKey)) return true;
+    return targetKey.length >= 4 && normalize(artistField).includes(targetKey);
+  };
+  const localChartTracks = [...chartTracks, ...soraTracks, ...discoverTracks, ...artistPackTracks].filter(t => hasArtistMatch(t.artist, key));
+  const localStudioTracks = tracks.filter(t => hasArtistMatch(t.artist, key));
 
   activeArtistState = {
     name: dirEntry?.name || cleanName,
@@ -2737,6 +2787,13 @@ setRange($('#volume'), audio.volume * 100);
 applyEQGains();
 updateQueue();
 loadTrack(current.id, false);
+
+if (window.JESSICA_OTA) {
+  window.addEventListener('jessica:ota-ready', ev => {
+    const ver = ev?.detail?.version || '';
+    toast('✨ Đã đồng bộ nhạc & hình nền mới (v' + ver + ') — mở lại app để áp dụng!');
+  });
+}
 
 const params = new URLSearchParams(location.search);
 const initialTheme = params.get('theme');
